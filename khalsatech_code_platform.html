@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KhalsaTech Code Platform — Python 3 Practice</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            kt: {
+              bg: '#141414',
+              panel: '#1e1e1e',
+              elevated: '#252526',
+              border: '#333333',
+              hover: '#2d2d30',
+              accent: '#ffa116',
+              green: '#2cbb5d',
+              yellow: '#ffc01e',
+              red: '#ef4743',
+              blue: '#3b82f6',
+              text: '#e5e7eb',
+              muted: '#9ca3af',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #141414;
+      color: #e5e7eb;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #1a1a1a; }
+    ::-webkit-scrollbar-thumb { background: #3c3c3c; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #525252; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { animation: spin 0.9s linear infinite; }
+    .fallback-editor {
+      tab-size: 4;
+      -moz-tab-size: 4;
+      line-height: 1.55;
+    }
+    code {
+      background: #2b2b2e;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      color: #f3f4f6;
+    }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col bg-kt-bg text-kt-text selection:bg-kt-accent/30 selection:text-white">
+
+  <!-- TOP NAVBAR -->
+  <header class="shrink-0 bg-kt-panel border-b border-kt-border px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+    <!-- Left: Sidebar Toggle + Brand + Prev/Next -->
+    <div class="flex items-center gap-2">
+      <button id="toggleSidebarBtn" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-kt-elevated hover:bg-kt-hover border border-kt-border text-sm font-medium transition-colors" title="Toggle Problem Explorer">
+        <svg class="w-4 h-4 text-kt-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+        </svg>
+        <span class="font-bold tracking-tight text-white">KhalsaTech <span class="text-kt-accent">Code Platform</span></span>
+      </button>
+
+      <div class="flex items-center bg-kt-elevated border border-kt-border rounded-lg overflow-hidden">
+        <button id="prevBtn" class="px-2 py-1.5 hover:bg-kt-hover text-kt-muted hover:text-white transition-colors disabled:opacity-35 disabled:cursor-not-allowed" title="Previous Problem">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="w-px h-4 bg-kt-border"></div>
+        <button id="nextBtn" class="px-2 py-1.5 hover:bg-kt-hover text-kt-muted hover:text-white transition-colors disabled:opacity-35 disabled:cursor-not-allowed" title="Next Problem">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Pyodide Status + Progress Pill -->
+    <div class="flex items-center gap-2">
+      <div id="pyodideStatus" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-kt-elevated border border-kt-border text-xs font-medium text-kt-yellow">
+        <svg class="w-3.5 h-3.5 spinner" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+        <span>Loading Python 3...</span>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-kt-elevated border border-kt-border text-xs font-medium">
+        <span id="solvedCountText" class="text-white font-semibold">0 / 100 Solved</span>
+        <span class="text-kt-border">|</span>
+        <span class="text-kt-green" id="easyCountText">E:0</span>
+        <span class="text-kt-yellow" id="medCountText">M:0</span>
+        <span class="text-kt-red" id="hardCountText">H:0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN 3-PANEL WORKSPACE -->
+  <div class="flex-1 min-h-0 flex overflow-hidden relative">
+
+    <!-- PANEL 1: COLLAPSIBLE LEFT SIDEBAR (PROBLEM EXPLORER) -->
+    <aside id="sidebar" class="w-72 xl:w-80 shrink-0 bg-kt-panel border-r border-kt-border flex flex-col overflow-hidden transition-all duration-200 z-20 absolute lg:static inset-y-0 left-0 -translate-x-full lg:translate-x-0 shadow-2xl lg:shadow-none">
+      <div class="shrink-0 p-2.5 border-b border-kt-border space-y-2 bg-kt-elevated/60">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-kt-muted">Problem Explorer (100)</span>
+          <button id="closeSidebarMobileBtn" class="lg:hidden p-1 rounded hover:bg-kt-hover text-kt-muted hover:text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <!-- Search -->
+        <div class="relative">
+          <svg class="w-3.5 h-3.5 text-kt-muted absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input id="searchInput" type="text" placeholder="Search 100 problems..." class="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-kt-bg border border-kt-border text-xs text-white placeholder-kt-muted focus:outline-none focus:border-kt-accent" />
+        </div>
+        <!-- Category Dropdown -->
+        <select id="categorySelect" class="w-full px-2.5 py-1.5 rounded-lg bg-kt-bg border border-kt-border text-xs text-gray-200 focus:outline-none focus:border-kt-accent">
+          <option value="All">All Categories (100)</option>
+        </select>
+        <!-- Status Filter -->
+        <div class="flex items-center gap-1">
+          <button data-status="All" class="status-pill flex-1 py-1 rounded-md text-[11px] font-semibold bg-kt-accent text-black">All</button>
+          <button data-status="Solved" class="status-pill flex-1 py-1 rounded-md text-[11px] font-medium bg-kt-bg text-kt-muted hover:text-white border border-kt-border">Solved</button>
+          <button data-status="Unsolved" class="status-pill flex-1 py-1 rounded-md text-[11px] font-medium bg-kt-bg text-kt-muted hover:text-white border border-kt-border">Unsolved</button>
+        </div>
+      </div>
+
+      <!-- Problem List Container -->
+      <div id="problemListContainer" class="flex-1 overflow-y-auto divide-y divide-kt-border/40"></div>
+    </aside>
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" class="hidden fixed inset-0 bg-black/60 z-10 lg:hidden"></div>
+
+    <!-- MIDDLE + RIGHT SPLIT AREA -->
+    <main class="flex-1 min-w-0 flex flex-col lg:flex-row gap-2 p-2 overflow-y-auto lg:overflow-hidden">
+
+      <!-- PANEL 2: PROBLEM DESCRIPTION & SUBMISSIONS -->
+      <section class="w-full lg:w-[42%] flex flex-col bg-kt-panel border border-kt-border rounded-xl overflow-hidden min-h-[380px] lg:min-h-0">
+        <div class="shrink-0 flex items-center justify-between px-3 py-2 border-b border-kt-border bg-kt-elevated/70">
+          <div class="flex items-center gap-1">
+            <button id="tabDescBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-kt-panel text-white border border-kt-border">Description</button>
+            <button id="tabSubBtn" class="px-3 py-1 rounded-lg text-xs font-medium text-kt-muted hover:text-white">Submissions</button>
+          </div>
+          <span id="problemSolvedBadge" class="hidden items-center gap-1 text-xs font-semibold text-kt-green">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            Solved
+          </span>
+        </div>
+
+        <!-- Description Body -->
+        <div id="descPanel" class="flex-1 overflow-y-auto p-4 space-y-4">
+          <div>
+            <h1 id="probTitle" class="text-lg font-bold text-white leading-snug"></h1>
+            <div class="flex flex-wrap items-center gap-1.5 mt-2">
+              <span id="probDiff" class="px-2.5 py-0.5 rounded-full text-xs font-semibold"></span>
+              <span id="probCat" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-kt-elevated text-kt-muted border border-kt-border"></span>
+              <span id="probMode" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-500/15 text-blue-300 border border-blue-500/25"></span>
+            </div>
+          </div>
+
+          <!-- Constraint Alert -->
+          <div id="probConstraintBox" class="hidden rounded-lg bg-kt-accent/10 border border-kt-accent/30 px-3 py-2 text-xs text-kt-accent flex items-start gap-2">
+            <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span id="probConstraintText"></span>
+          </div>
+
+          <!-- Statement -->
+          <div id="probStatement" class="text-sm text-gray-200 leading-relaxed space-y-2"></div>
+
+          <!-- Examples -->
+          <div id="probExamples" class="space-y-2.5"></div>
+
+          <!-- Collapsible Hint -->
+          <div id="hintWrapper" class="hidden pt-1">
+            <button id="hintToggleBtn" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-kt-elevated hover:bg-kt-hover border border-kt-border text-xs font-semibold text-gray-200 transition-colors">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-kt-yellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                Hint
+              </span>
+              <svg id="hintChevron" class="w-4 h-4 text-kt-muted transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="hintContent" class="hidden mt-1.5 px-3 py-2.5 rounded-lg bg-kt-bg border border-kt-border text-xs text-gray-300 leading-relaxed"></div>
+          </div>
+        </div>
+
+        <!-- Submissions Body -->
+        <div id="subPanel" class="hidden flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+      </section>
+
+      <!-- PANEL 3: VS CODE EDITOR + CONSOLE -->
+      <section class="w-full lg:w-[58%] flex flex-col gap-2 min-h-[540px] lg:min-h-0">
+
+        <!-- VS Code Editor Card -->
+        <div class="flex-1 min-h-[280px] flex flex-col bg-kt-panel border border-kt-border rounded-xl overflow-hidden">
+          <!-- Editor Top Bar -->
+          <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-kt-border bg-kt-elevated/70">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-kt-bg border border-kt-border text-xs font-semibold text-kt-accent font-mono">Python 3</span>
+              <span class="text-[11px] text-kt-muted font-mono hidden sm:inline">Spaces: 4</span>
+              <div class="flex items-center bg-kt-bg border border-kt-border rounded-md overflow-hidden">
+                <button id="fontDecBtn" class="px-2 py-0.5 text-xs text-kt-muted hover:text-white hover:bg-kt-hover" title="Decrease Font Size">A-</button>
+                <span id="fontSizeLabel" class="px-1.5 text-[11px] font-mono text-gray-300">14</span>
+                <button id="fontIncBtn" class="px-2 py-0.5 text-xs text-kt-muted hover:text-white hover:bg-kt-hover" title="Increase Font Size">A+</button>
+              </div>
+              <button id="resetCodeBtn" class="px-2 py-1 rounded-md hover:bg-kt-hover text-xs text-kt-muted hover:text-white transition-colors" title="Reset to Starter Code">Reset</button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button id="runBtn" disabled class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-kt-bg hover:bg-kt-hover border border-kt-border text-xs font-semibold text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed" title="Run Sample Tests (Ctrl+Enter)">
+                <svg class="w-3.5 h-3.5 text-kt-accent" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                <span>Run</span>
+              </button>
+              <button id="submitBtn" disabled class="flex items-center gap-1.5 px-3.5 py-1 rounded-lg bg-kt-green/90 hover:bg-kt-green text-white text-xs font-semibold transition-colors disabled:opacity-45 disabled:cursor-not-allowed" title="Submit All Test Cases (Ctrl+Shift+Enter)">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Submit</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Monaco Editor Mount Point + Fallback Textarea -->
+          <div class="flex-1 min-h-0 relative bg-[#1e1e1e]">
+            <div id="monacoContainer" class="w-full h-full"></div>
+            <textarea id="fallbackEditor" spellcheck="false" autocomplete="off" class="hidden fallback-editor w-full h-full p-3 bg-[#1e1e1e] text-gray-100 font-mono text-sm resize-none focus:outline-none overflow-auto whitespace-pre"></textarea>
+          </div>
+        </div>
+
+        <!-- Bottom Console Panel -->
+        <div class="h-[240px] lg:h-[38%] shrink-0 flex flex-col bg-kt-panel border border-kt-border rounded-xl overflow-hidden">
+          <div class="shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-kt-border bg-kt-elevated/70">
+            <div class="flex items-center gap-1">
+              <button id="tabResultBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-kt-panel text-white border border-kt-border">Test Results</button>
+              <button id="tabPlaygroundBtn" class="px-3 py-1 rounded-lg text-xs font-medium text-kt-muted hover:text-white">Custom Run / Playground</button>
+            </div>
+            <span id="consoleMeta" class="text-[11px] text-kt-muted font-mono"></span>
+          </div>
+
+          <!-- Test Results Tab -->
+          <div id="resultPanel" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+            <div class="h-full flex flex-col items-center justify-center text-center text-kt-muted text-xs py-4">
+              <p>Press <strong class="text-white">Run</strong> (<kbd class="px-1.5 py-0.5 rounded bg-kt-bg border border-kt-border text-[10px]">Ctrl+Enter</kbd>) to test sample cases, or <strong class="text-kt-green">Submit</strong> (<kbd class="px-1.5 py-0.5 rounded bg-kt-bg border border-kt-border text-[10px]">Ctrl+Shift+Enter</kbd>) to grade all test cases.</p>
+            </div>
+          </div>
+
+          <!-- Custom Run / Playground Tab -->
+          <div id="playgroundPanel" class="hidden flex-1 overflow-y-auto p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-kt-muted">Runs your editor code first, then executes the custom snippet below:</span>
+              <button id="runCustomBtn" disabled class="px-3 py-1 rounded-md bg-kt-accent hover:bg-kt-accent/90 text-black text-xs font-semibold disabled:opacity-45">Run Custom</button>
+            </div>
+            <textarea id="customCodeInput" rows="3" spellcheck="false" placeholder="# Example: print(is_even(42)) or any Python code..." class="w-full p-2 rounded-lg bg-kt-bg border border-kt-border text-xs font-mono text-gray-100 focus:outline-none focus:border-kt-accent resize-none"></textarea>
+            <div>
+              <div class="text-[11px] text-kt-muted mb-1">Output:</div>
+              <pre id="customOutput" class="bg-kt-bg border border-kt-border rounded-lg p-2.5 text-xs font-mono text-gray-200 min-h-[56px] whitespace-pre-wrap overflow-x-auto">(ready)</pre>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="shrink-0 bg-kt-panel border-t border-kt-border px-4 py-1.5 flex items-center justify-center text-xs text-kt-muted">
+    <span>Made with ❤️ by Satgur Singh</span>
+  </footer>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-10 right-4 z-50 px-4 py-2 rounded-lg bg-kt-elevated border border-kt-border shadow-xl text-xs font-medium text-white"></div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE 100-PROBLEM BANK ACROSS 8 CATEGORIES
+    // =========================================================================
+    const MULT_TABLE_10 = Array.from({length: 10}, (_, r) =>
+      Array.from({length: 10}, (_, c) => (r + 1) * (c + 1)).join(" ")
+    ).join("\n");
+
+    const MULT_TABLE_3 = "1 2 3\n2 4 6\n3 6 9";
+
+    const VALID_SUDOKU_1 = [
+      [5,3,4,6,7,8,9,1,2],[6,7,2,1,9,5,3,4,8],[1,9,8,3,4,2,5,6,7],
+      [8,5,9,7,6,1,4,2,3],[4,2,6,8,5,3,7,9,1],[7,1,3,9,2,4,8,5,6],
+      [9,6,1,5,3,7,2,8,4],[2,8,7,4,1,9,6,3,5],[3,4,5,2,8,6,1,7,9]
+    ];
+    const INVALID_SUDOKU_1 = [
+      [5,3,4,6,7,8,9,1,2],[6,7,2,1,9,5,3,4,8],[1,9,8,3,4,2,5,6,7],
+      [8,5,9,7,6,1,4,2,3],[4,2,6,8,5,3,7,9,1],[7,1,3,9,2,4,8,5,6],
+      [9,6,1,5,3,7,2,8,4],[2,8,7,4,1,9,6,3,5],[3,4,5,2,8,6,1,7,5]
+    ];
+
+    const PROBLEMS = [
+      // ===================== CATEGORY 1: CONDITIONALS [IF-ELSE] (1-10) =====================
+      {
+        id: 1, title: "Is Even", difficulty: "Easy", category: "Concept 1: Conditionals [If-else]", mode: "return", fn: "is_even",
+        statement: "Given an integer <code>n</code>, return <code>True</code> if it is even, else return <code>False</code>.",
+        hint: "Use the modulo operator <code>n % 2 == 0</code>.",
+        starterCode: 'def is_even(n):\n    """Return True if n is even, else False."""\n    pass\n',
+        examples: [{ input: "n = 4", output: "True" }, { input: "n = 7", output: "False" }],
+        tests: [
+          { args: [4], expected: true, sample: true },
+          { args: [7], expected: false, sample: true },
+          { args: [0], expected: true, sample: false },
+          { args: [-12], expected: true, sample: false },
+          { args: [-3], expected: false, sample: false }
+        ]
+      },
+      {
+        id: 2, title: "Larger of Two", difficulty: "Easy", category: "Concept 1: Conditionals [If-else]", mode: "return", fn: "larger_of_two",
+        statement: "Given two integers <code>a</code> and <code>b</code>, return the larger one.",
+        hint: "Compare <code>a >= b</code> using an <code>if-else</code> statement.",
+        starterCode: 'def larger_of_two(a, b):\n    """Return the larger of a and b."""\n    pass\n',
+        examples: [{ input: "a = 10, b = 25", output: "25" }],
+        tests: [
+          { args: [10, 25], expected: 25, sample: true },
+          { args: [-5, -10], expected: -5, sample: true },
+          { args: [7, 7], expected: 7, sample: false },
+          { args: [0, -1], expected: 0, sample: false }
+        ]
+      },
+      {
+        id: 3, title: "Celsius Above 90°F", difficulty: "Easy", category: "Concept 1: Conditionals [If-else]", mode: "return", fn: "is_above_90f",
+        statement: "Given a temperature in Celsius <code>c</code>, convert it to Fahrenheit using the formula <code>F = (C * 1.8) + 32</code>. If the temperature is strictly above 90°F, return <code>True</code>, otherwise return <code>False</code>.",
+        hint: "Compute <code>f = (c * 1.8) + 32</code> and return <code>f > 90</code>.",
+        starterCode: 'def is_above_90f(c):\n    """Convert Celsius to Fahrenheit and return True if > 90°F."""\n    pass\n',
+        examples: [{ input: "c = 35", output: "True (95.0°F)" }, { input: "c = 30", output: "False (86.0°F)" }],
+        tests: [
+          { args: [35], expected: true, sample: true },
+          { args: [30], expected: false, sample: true },
+          { args: [32.22], expected: false, sample: false },
+          { args: [33], expected: true, sample: false }
+        ]
+      },
+      {
+        id: 4, title: "Leap Year Check", difficulty: "Easy", category: "Concept 1: Conditionals [If-else]", mode: "return", fn: "is_leap_year",
+        statement: "Given a year, return <code>True</code> if it is a leap year, else return <code>False</code>. A leap year is divisible by 4, except for years that are divisible by 100. However, years that are divisible by 400 are also leap years.",
+        hint: "Check <code>(year % 400 == 0) or (year % 4 == 0 and year % 100 != 0)</code>.",
+        starterCode: 'def is_leap_year(year):\n    """Return True if year is a leap year, else False."""\n    pass\n',
+        examples: [{ input: "year = 2024", output: "True" }, { input: "year = 1900", output: "False" }],
+        tests: [
+          { args: [2024], expected: true, sample: true },
+          { args: [1900], expected: false, sample: true },
+          { args: [2000], expected: true, sample: false },
+          { args: [2023], expected: false, sample: false }
+        ]
+      },
+      {
+        id: 5, title: "Safe Division", difficulty: "Easy", category: "Concept 1: Conditionals [If-else]", mode: "return", fn: "safe_divide",
+        statement: "Given two numbers <code>a</code> and <code>b</code>, return the value of <code>a / b</code>. Return <code>None</code> if <code>b</code> is zero.",
+        hint: "Check <code>if b == 0: return None</code> before dividing.",
+        starterCode: 'def safe_divide(a, b):\n    """Return a / b, or None if b == 0."""\n    pass\n',
+        examples: [{ input: "a = 10, b = 2", output: "5.0" }, { input: "a = 5, b = 0", output: "None" }],
+        tests: [
+          { args: [10, 2], expected: 5.0, sample: true },
+          { args: [5, 0], expected: null, sample: true },
+          { args: [7, 2], expected: 3.5, sample: false },
+          { args: [0, 5], expected: 0.0, sample: false }
+        ]
+      },
+      {
+        id: 6, title: "Point Quadrant", difficulty: "Easy", category: "Concept 1: Conditionals [If-else]", mode: "return", fn: "find_quadrant",
+        statement: "Given a point <code>(x1, y1)</code>, return the integer quadrant code in which this point lies:<br><code>0</code>: origin, <code>1</code>: first quadrant, <code>2</code>: second quadrant, <code>3</code>: third quadrant, <code>4</code>: fourth quadrant, <code>12</code>: positive y-axis, <code>23</code>: negative x-axis, <code>34</code>: negative y-axis, <code>41</code>: positive x-axis.",
+        hint: "Check origin first (x1==0 and y1==0), then axes (x1==0 or y1==0), then the 4 quadrants.",
+        starterCode: 'def find_quadrant(x1, y1):\n    """Return quadrant/axis integer code for point (x1, y1)."""\n    pass\n',
+        examples: [{ input: "x1 = 3, y1 = 4", output: "1" }, { input: "x1 = 0, y1 = 5", output: "12" }],
+        tests: [
+          { args: [0, 0], expected: 0, sample: true },
+          { args: [3, 4], expected: 1, sample: true },
+          { args: [-2, 5], expected: 2, sample: false },
+          { args: [-3, -4], expected: 3, sample: false },
+          { args: [4, -1], expected: 4, sample: false },
+          { args: [0, 5], expected: 12, sample: false },
+          { args: [-5, 0], expected: 23, sample: false },
+          { args: [0, -5], expected: 34, sample: false },
+          { args: [5, 0], expected: 41, sample: false }
+        ]
+      },
+      {
+        id: 7, title: "Slope and Intercept", difficulty: "Medium", category: "Concept 1: Conditionals [If-else]", mode: "return", fn: "slope_and_intercept",
+        statement: "Given two points <code>(x1, y1, x2, y2)</code>, return <code>(slope, intercept)</code> of the line joining them. If the line is vertical (<code>x1 == x2</code>), return <code>(None, None)</code>. For horizontal lines, <code>slope = 0</code> and <code>intercept = y1</code>.",
+        hint: "<code>slope = (y2 - y1) / (x2 - x1)</code> and <code>intercept = y1 - slope * x1</code>.",
+        starterCode: 'def slope_and_intercept(x1, y1, x2, y2):\n    """Return (slope, intercept), or (None, None) for vertical lines."""\n    pass\n',
+        examples: [{ input: "(0, 1, 2, 5)", output: "(2.0, 1.0)" }, { input: "(3, 1, 3, 5)", output: "(None, None)" }],
+        tests: [
+          { args: [0, 1, 2, 5], expected: [2.0, 1.0], sample: true },
+          { args: [3, 1, 3, 5], expected: [null, null], sample: true },
+          { args: [1, 4, 5, 4], expected: [0.0, 4.0], sample: false },
+          { args: [1, 2, 3, 6], expected: [2.0, 0.0], sample: false }
+        ]
+      },
+      {
+        id: 8, title: "Quadratic Equation Roots", difficulty: "Medium", category: "Concept 1: Conditionals [If-else]", mode: "return", fn: "solve_quadratic",
+        constraint: "no_neg_sqrt",
+        constraintText: "Constraint: Do NOT take the square root of a negative number in your code.",
+        statement: "Given coefficients <code>a, b, c</code> of a quadratic equation <code>ax² + bx + c = 0</code>, return the two solutions (real or complex) as a list of two tuples <code>[(r1, i1), (r2, i2)]</code>. For real roots, the imaginary part is <code>0</code>. For complex roots like <code>1+2j</code> and <code>1-2j</code>, return <code>[(1, 2), (1, -2)]</code>.",
+        hint: "Compute discriminant <code>d = b*b - 4*a*c</code>. If <code>d >= 0</code>, take <code>d**0.5</code>; if <code>d < 0</code>, take <code>(-d)**0.5</code> for the imaginary part.",
+        starterCode: 'def solve_quadratic(a, b, c):\n    """Return [(r1, i1), (r2, i2)] without sqrt of a negative number."""\n    pass\n',
+        examples: [{ input: "a = 1, b = -2, c = 5", output: "[(1.0, 2.0), (1.0, -2.0)]" }, { input: "a = 1, b = -3, c = 2", output: "[(2.0, 0), (1.0, 0)]" }],
+        unordered: true,
+        tests: [
+          { args: [1, -2, 5], expected: [[1.0, 2.0], [1.0, -2.0]], sample: true },
+          { args: [1, -3, 2], expected: [[2.0, 0.0], [1.0, 0.0]], sample: true },
+          { args: [1, 2, 1], expected: [[-1.0, 0.0], [-1.0, 0.0]], sample: false },
+          { args: [1, 0, 4], expected: [[0.0, 2.0], [0.0, -2.0]], sample: false }
+        ]
+      },
+      {
+        id: 9, title: "Three Points Collinear", difficulty: "Easy", category: "Concept 1: Conditionals [If-else]", mode: "return", fn: "are_collinear",
+        statement: "Given three points <code>(x1, y1, x2, y2, x3, y3)</code>, return <code>True</code> if they lie on the same straight line, else return <code>False</code>.",
+        hint: "Use cross-multiplication to avoid division by zero: <code>(y2 - y1) * (x3 - x2) == (y3 - y2) * (x2 - x1)</code>.",
+        starterCode: 'def are_collinear(x1, y1, x2, y2, x3, y3):\n    """Return True if the three points are collinear."""\n    pass\n',
+        examples: [{ input: "(0, 0, 1, 1, 2, 2)", output: "True" }, { input: "(0, 0, 1, 2, 2, 3)", output: "False" }],
+        tests: [
+          { args: [0, 0, 1, 1, 2, 2], expected: true, sample: true },
+          { args: [0, 0, 1, 2, 2, 3], expected: false, sample: true },
+          { args: [2, 1, 2, 5, 2, 9], expected: true, sample: false },
+          { args: [1, 2, 3, 2, 5, 2], expected: true, sample: false }
+        ]
+      },
+      {
+        id: 10, title: "Smallest of Three", difficulty: "Easy", category: "Concept 1: Conditionals [If-else]", mode: "return", fn: "smallest_of_three",
+        statement: "Given three integers <code>a, b, c</code>, return the smallest one.",
+        hint: "Compare <code>a <= b and a <= c</code>, then <code>b <= c</code>, else <code>c</code>.",
+        starterCode: 'def smallest_of_three(a, b, c):\n    """Return the smallest of three integers."""\n    pass\n',
+        examples: [{ input: "a = 5, b = 2, c = 8", output: "2" }],
+        tests: [
+          { args: [5, 2, 8], expected: 2, sample: true },
+          { args: [-1, -5, 0], expected: -5, sample: true },
+          { args: [3, 3, 3], expected: 3, sample: false },
+          { args: [10, 20, 5], expected: 5, sample: false }
+        ]
+      },
+
+      // ===================== CATEGORY 2: LOOPS WITHOUT LISTS (11-20) =====================
+      {
+        id: 11, title: "Factorial of a Number", difficulty: "Easy", category: "Concept 2: Loops (Without Lists)", mode: "return", fn: "factorial",
+        statement: "Given a positive integer <code>n</code>, return its factorial (<code>n!</code>).",
+        hint: "Initialize <code>res = 1</code> and multiply by every integer from <code>1</code> to <code>n</code>.",
+        starterCode: 'def factorial(n):\n    """Return n! for positive integer n."""\n    pass\n',
+        examples: [{ input: "n = 5", output: "120" }],
+        tests: [
+          { args: [5], expected: 120, sample: true },
+          { args: [1], expected: 1, sample: true },
+          { args: [7], expected: 5040, sample: false },
+          { args: [10], expected: 3628800, sample: false }
+        ]
+      },
+      {
+        id: 12, title: "Prime Check", difficulty: "Easy", category: "Concept 2: Loops (Without Lists)", mode: "return", fn: "is_prime",
+        statement: "Given a positive integer <code>n</code>, return <code>True</code> if it is prime, else return <code>False</code>.",
+        hint: "Numbers <code><= 1</code> are not prime. Check divisibility from <code>2</code> up to <code>int(n**0.5)</code>.",
+        starterCode: 'def is_prime(n):\n    """Return True if n is prime, else False."""\n    pass\n',
+        examples: [{ input: "n = 7", output: "True" }, { input: "n = 1", output: "False" }],
+        tests: [
+          { args: [7], expected: true, sample: true },
+          { args: [1], expected: false, sample: true },
+          { args: [2], expected: true, sample: false },
+          { args: [9], expected: false, sample: false },
+          { args: [29], expected: true, sample: false }
+        ]
+      },
+      {
+        id: 13, title: "Sum from 1 to N", difficulty: "Easy", category: "Concept 2: Loops (Without Lists)", mode: "return", fn: "sum_to_n",
+        statement: "Given a positive integer <code>n</code>, return the sum of all integers from <code>1</code> up to <code>n</code>.",
+        hint: "Loop from <code>1</code> to <code>n</code> and accumulate into a total variable.",
+        starterCode: 'def sum_to_n(n):\n    """Return sum of integers from 1 to n."""\n    pass\n',
+        examples: [{ input: "n = 5", output: "15" }],
+        tests: [
+          { args: [5], expected: 15, sample: true },
+          { args: [1], expected: 1, sample: true },
+          { args: [100], expected: 5050, sample: false }
+        ]
+      },
+      {
+        id: 14, title: "Sum of Odd Numbers", difficulty: "Easy", category: "Concept 2: Loops (Without Lists)", mode: "return", fn: "sum_odd_to_n",
+        statement: "Given a positive integer <code>n</code>, return the sum of all odd numbers from <code>1</code> up to <code>n</code>.",
+        hint: "Use <code>range(1, n + 1, 2)</code>.",
+        starterCode: 'def sum_odd_to_n(n):\n    """Return sum of all odd numbers from 1 to n."""\n    pass\n',
+        examples: [{ input: "n = 7", output: "16 (1+3+5+7)" }],
+        tests: [
+          { args: [7], expected: 16, sample: true },
+          { args: [6], expected: 9, sample: true },
+          { args: [1], expected: 1, sample: false },
+          { args: [10], expected: 25, sample: false }
+        ]
+      },
+      {
+        id: 15, title: "Sum of Even Numbers", difficulty: "Easy", category: "Concept 2: Loops (Without Lists)", mode: "return", fn: "sum_even_to_n",
+        statement: "Given a positive integer <code>n > 1</code>, return the sum of all even numbers from <code>2</code> up to <code>n</code>.",
+        hint: "Use <code>range(2, n + 1, 2)</code>.",
+        starterCode: 'def sum_even_to_n(n):\n    """Return sum of all even numbers from 2 to n."""\n    pass\n',
+        examples: [{ input: "n = 6", output: "12 (2+4+6)" }],
+        tests: [
+          { args: [6], expected: 12, sample: true },
+          { args: [7], expected: 12, sample: true },
+          { args: [2], expected: 2, sample: false },
+          { args: [10], expected: 30, sample: false }
+        ]
+      },
+      {
+        id: 16, title: "Decimal to Binary (Integer)", difficulty: "Medium", category: "Concept 2: Loops (Without Lists)", mode: "return", fn: "dec_to_bin",
+        statement: "Given a positive integer <code>n</code>, return its binary representation using the <strong>integer</strong> datatype (e.g., <code>5 -> 101</code>).",
+        hint: "Repeatedly take <code>n % 2</code>, multiply by a place value (1, 10, 100...), add to result, and do <code>n //= 2</code>.",
+        starterCode: 'def dec_to_bin(n):\n    """Return binary representation of n as an int."""\n    pass\n',
+        examples: [{ input: "n = 5", output: "101" }, { input: "n = 10", output: "1010" }],
+        tests: [
+          { args: [5], expected: 101, sample: true },
+          { args: [10], expected: 1010, sample: true },
+          { args: [1], expected: 1, sample: false },
+          { args: [16], expected: 10000, sample: false }
+        ]
+      },
+      {
+        id: 17, title: "Binary to Decimal (Integer)", difficulty: "Medium", category: "Concept 2: Loops (Without Lists)", mode: "return", fn: "bin_to_dec",
+        statement: "Given a binary representation of an integer (input using the <strong>integer</strong> datatype, e.g. <code>101</code>), return its corresponding decimal integer value (<code>5</code>).",
+        hint: "Extract digits with <code>b % 10</code>, multiply by powers of 2 (1, 2, 4...), and do <code>b //= 10</code>.",
+        starterCode: 'def bin_to_dec(b):\n    """Convert binary integer b to decimal integer."""\n    pass\n',
+        examples: [{ input: "b = 101", output: "5" }, { input: "b = 1010", output: "10" }],
+        tests: [
+          { args: [101], expected: 5, sample: true },
+          { args: [1010], expected: 10, sample: true },
+          { args: [1], expected: 1, sample: false },
+          { args: [11111], expected: 31, sample: false }
+        ]
+      },
+      {
+        id: 18, title: "Palindrome Number", difficulty: "Easy", category: "Concept 2: Loops (Without Lists)", mode: "return", fn: "is_palindrome_num",
+        statement: "Given a positive integer <code>n</code>, return <code>True</code> if it is a palindrome, else return <code>False</code>.",
+        hint: "Reverse the digits using a <code>while</code> loop and compare with the original number.",
+        starterCode: 'def is_palindrome_num(n):\n    """Return True if positive integer n is a palindrome."""\n    pass\n',
+        examples: [{ input: "n = 121", output: "True" }, { input: "n = 123", output: "False" }],
+        tests: [
+          { args: [121], expected: true, sample: true },
+          { args: [123], expected: false, sample: true },
+          { args: [7], expected: true, sample: false },
+          { args: [1221], expected: true, sample: false }
+        ]
+      },
+      {
+        id: 19, title: "Count Digits", difficulty: "Easy", category: "Concept 2: Loops (Without Lists)", mode: "return", fn: "count_digits",
+        statement: "Given a positive integer <code>n</code>, return the number of digits in it.",
+        hint: "Repeatedly divide by 10 (<code>n //= 10</code>) while <code>n > 0</code> and increment a counter.",
+        starterCode: 'def count_digits(n):\n    """Return the number of digits in positive integer n."""\n    pass\n',
+        examples: [{ input: "n = 12345", output: "5" }],
+        tests: [
+          { args: [12345], expected: 5, sample: true },
+          { args: [7], expected: 1, sample: true },
+          { args: [1000], expected: 4, sample: false }
+        ]
+      },
+      {
+        id: 20, title: "Count Even Digits", difficulty: "Easy", category: "Concept 2: Loops (Without Lists)", mode: "return", fn: "count_even_digits",
+        statement: "Given a positive integer <code>n</code>, return the number of even digits in it.",
+        hint: "Extract each digit <code>d = n % 10</code>, check <code>d % 2 == 0</code>, and do <code>n //= 10</code>.",
+        starterCode: 'def count_even_digits(n):\n    """Return count of even digits in positive integer n."""\n    pass\n',
+        examples: [{ input: "n = 24613", output: "3" }],
+        tests: [
+          { args: [24613], expected: 3, sample: true },
+          { args: [1357], expected: 0, sample: true },
+          { args: [2048], expected: 4, sample: false }
+        ]
+      },
+
+      // ===================== CATEGORY 3: LOOPS WITH LISTS (21-30) =====================
+      {
+        id: 21, title: "List Length and Sum", difficulty: "Easy", category: "Concept 3: Loops (With Lists)", mode: "return", fn: "length_and_sum",
+        statement: "Given a list of numbers <code>nums</code>, return a tuple <code>(length, total_sum)</code>.",
+        hint: "Iterate over <code>nums</code>, incrementing count by 1 and adding each element to total.",
+        starterCode: 'def length_and_sum(nums):\n    """Return (length, total_sum) of nums."""\n    pass\n',
+        examples: [{ input: "nums = [1, 2, 3, 4]", output: "(4, 10)" }],
+        tests: [
+          { args: [[1, 2, 3, 4]], expected: [4, 10], sample: true },
+          { args: [[]], expected: [0, 0], sample: true },
+          { args: [[-5, 5, 10]], expected: [3, 10], sample: false }
+        ]
+      },
+      {
+        id: 22, title: "Squares of List", difficulty: "Easy", category: "Concept 3: Loops (With Lists)", mode: "return", fn: "list_squares",
+        statement: "Given a list of numbers <code>nums</code>, return a list of the squares of all the numbers.",
+        hint: "Append <code>x * x</code> for each <code>x</code> in <code>nums</code>.",
+        starterCode: 'def list_squares(nums):\n    """Return list of squares of elements in nums."""\n    pass\n',
+        examples: [{ input: "nums = [1, 2, -3, 4]", output: "[1, 4, 9, 16]" }],
+        tests: [
+          { args: [[1, 2, -3, 4]], expected: [1, 4, 9, 16], sample: true },
+          { args: [[0, 5]], expected: [0, 25], sample: true },
+          { args: [[]], expected: [], sample: false }
+        ]
+      },
+      {
+        id: 23, title: "Mean and Standard Deviation", difficulty: "Medium", category: "Concept 3: Loops (With Lists)", mode: "return", fn: "mean_and_std",
+        statement: "Given a non-empty list of numbers <code>nums</code>, return <code>(mean, population_std_dev)</code> where <code>population_std_dev = sqrt(sum((x - mean)**2) / n)</code>.",
+        hint: "First compute <code>mean</code>, then sum <code>(x - mean) ** 2</code>, divide by <code>n</code>, and take <code>** 0.5</code>.",
+        starterCode: 'def mean_and_std(nums):\n    """Return (mean, population_std_dev) of nums."""\n    pass\n',
+        examples: [{ input: "nums = [2, 4, 4, 4, 5, 5, 7, 9]", output: "(5.0, 2.0)" }],
+        tests: [
+          { args: [[2, 4, 4, 4, 5, 5, 7, 9]], expected: [5.0, 2.0], sample: true },
+          { args: [[10, 10, 10]], expected: [10.0, 0.0], sample: true },
+          { args: [[1, 2, 3, 4, 5]], expected: [3.0, 1.4142], sample: false }
+        ]
+      },
+      {
+        id: 24, title: "Count Even Numbers in List", difficulty: "Easy", category: "Concept 3: Loops (With Lists)", mode: "return", fn: "count_evens",
+        statement: "Given a list of integers <code>nums</code>, return the count of even numbers in it.",
+        hint: "Loop through <code>nums</code> and count elements where <code>x % 2 == 0</code>.",
+        starterCode: 'def count_evens(nums):\n    """Return count of even integers in nums."""\n    pass\n',
+        examples: [{ input: "nums = [1, 2, 3, 4, 6]", output: "3" }],
+        tests: [
+          { args: [[1, 2, 3, 4, 6]], expected: 3, sample: true },
+          { args: [[1, 3, 5]], expected: 0, sample: true },
+          { args: [[0, -2, -4]], expected: 3, sample: false }
+        ]
+      },
+      {
+        id: 25, title: "Reverse List (No Slicing)", difficulty: "Easy", category: "Concept 3: Loops (With Lists)", mode: "return", fn: "reverse_list",
+        constraint: "no_slicing",
+        constraintText: "Constraint: Do NOT use list slicing (e.g. <code>nums[::-1]</code>).",
+        statement: "Given a list of numbers <code>nums</code>, return the list in reverse order without using list slicing.",
+        hint: "Loop backwards from <code>len(nums) - 1</code> down to <code>0</code> and append to a new list.",
+        starterCode: 'def reverse_list(nums):\n    """Return reversed list without using slicing."""\n    pass\n',
+        examples: [{ input: "nums = [1, 2, 3, 4]", output: "[4, 3, 2, 1]" }],
+        tests: [
+          { args: [[1, 2, 3, 4]], expected: [4, 3, 2, 1], sample: true },
+          { args: [[10]], expected: [10], sample: true },
+          { args: [[]], expected: [], sample: false }
+        ]
+      },
+      {
+        id: 26, title: "Maximum in List", difficulty: "Easy", category: "Concept 3: Loops (With Lists)", mode: "return", fn: "find_max",
+        statement: "Given a non-empty list of numbers <code>nums</code>, return the maximum number in it.",
+        hint: "Initialize <code>best = nums[0]</code> and update whenever <code>x > best</code>.",
+        starterCode: 'def find_max(nums):\n    """Return maximum number in nums."""\n    pass\n',
+        examples: [{ input: "nums = [3, 9, 2, 7]", output: "9" }],
+        tests: [
+          { args: [[3, 9, 2, 7]], expected: 9, sample: true },
+          { args: [[-10, -3, -25]], expected: -3, sample: true },
+          { args: [[42]], expected: 42, sample: false }
+        ]
+      },
+      {
+        id: 27, title: "Index of Element", difficulty: "Easy", category: "Concept 3: Loops (With Lists)", mode: "return", fn: "find_index",
+        statement: "Given a list of integers <code>nums</code> and a <code>target</code> integer, return the first index of <code>target</code> (or <code>-1</code> if not found).",
+        hint: "Loop with index <code>i</code> from <code>0</code> to <code>len(nums) - 1</code> and return <code>i</code> when <code>nums[i] == target</code>.",
+        starterCode: 'def find_index(nums, target):\n    """Return first index of target in nums, or -1."""\n    pass\n',
+        examples: [{ input: "nums = [4, 7, 2, 7], target = 7", output: "1" }],
+        tests: [
+          { args: [[4, 7, 2, 7], 7], expected: 1, sample: true },
+          { args: [[1, 2, 3], 9], expected: -1, sample: true },
+          { args: [[5], 5], expected: 0, sample: false }
+        ]
+      },
+      {
+        id: 28, title: "LCM of a List", difficulty: "Medium", category: "Concept 3: Loops (With Lists)", mode: "return", fn: "list_lcm",
+        statement: "Given a non-empty list of positive integers <code>nums</code>, return their Least Common Multiple (LCM).",
+        hint: "Remember <code>lcm(a, b) = (a * b) // gcd(a, b)</code>. Reduce across the list.",
+        starterCode: 'def list_lcm(nums):\n    """Return the LCM of all integers in nums."""\n    pass\n',
+        examples: [{ input: "nums = [4, 6, 8]", output: "24" }],
+        tests: [
+          { args: [[4, 6, 8]], expected: 24, sample: true },
+          { args: [[3, 5, 7]], expected: 105, sample: true },
+          { args: [[12]], expected: 12, sample: false },
+          { args: [[6, 15, 10]], expected: 30, sample: false }
+        ]
+      },
+      {
+        id: 29, title: "GCD of a List", difficulty: "Medium", category: "Concept 3: Loops (With Lists)", mode: "return", fn: "list_gcd",
+        statement: "Given a non-empty list of positive integers <code>nums</code>, return their Greatest Common Divisor (GCD).",
+        hint: "Use Euclidean algorithm <code>while b: a, b = b, a % b</code> iteratively across the list.",
+        starterCode: 'def list_gcd(nums):\n    """Return the GCD of all integers in nums."""\n    pass\n',
+        examples: [{ input: "nums = [12, 18, 24]", output: "6" }],
+        tests: [
+          { args: [[12, 18, 24]], expected: 6, sample: true },
+          { args: [[7, 13, 19]], expected: 1, sample: true },
+          { args: [[25]], expected: 25, sample: false },
+          { args: [[100, 75, 50]], expected: 25, sample: false }
+        ]
+      },
+      {
+        id: 30, title: "First N Fibonacci Numbers", difficulty: "Easy", category: "Concept 3: Loops (With Lists)", mode: "return", fn: "fibonacci_list",
+        statement: "Given a positive integer <code>n</code>, return a list containing the first <code>n</code> integers in the Fibonacci series starting <code>[0, 1, 1, 2, ...]</code>.",
+        hint: "Handle <code>n == 1</code> -> <code>[0]</code>, then repeatedly append the sum of the last two elements.",
+        starterCode: 'def fibonacci_list(n):\n    """Return list of first n Fibonacci numbers."""\n    pass\n',
+        examples: [{ input: "n = 5", output: "[0, 1, 1, 2, 3]" }],
+        tests: [
+          { args: [5], expected: [0, 1, 1, 2, 3], sample: true },
+          { args: [1], expected: [0], sample: true },
+          { args: [2], expected: [0, 1], sample: false },
+          { args: [8], expected: [0, 1, 1, 2, 3, 5, 8, 13], sample: false }
+        ]
+      },
+
+      // ===================== CATEGORY 4: NESTED LOOPS PRACTICE (31-60) =====================
+      {
+        id: 31, title: "Rectangle of Stars", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_rectangle",
+        statement: "Print a rectangle of stars (<code>*</code>) with <code>rows</code> rows and <code>cols</code> columns (default 4 rows and 6 columns).",
+        hint: "Use an outer loop for rows and an inner loop for columns.",
+        starterCode: 'def print_rectangle(rows=4, cols=6):\n    """Print a rectangle of stars."""\n    pass\n',
+        examples: [{ input: "rows = 4, cols = 6", output: "******\n******\n******\n******" }],
+        tests: [
+          { args: [4, 6], expected: "******\n******\n******\n******", sample: true },
+          { args: [2, 3], expected: "***\n***", sample: true },
+          { args: [3, 5], expected: "*****\n*****\n*****", sample: false }
+        ]
+      },
+      {
+        id: 32, title: "Right-Angled Star Triangle", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_triangle",
+        statement: "Print one star in first row, two stars in second row, and so on for <code>n</code> rows.",
+        hint: "Row <code>i</code> (1-based) prints <code>i</code> stars.",
+        starterCode: 'def print_triangle(n=4):\n    """Print right-angled triangle of stars."""\n    pass\n',
+        examples: [{ input: "n = 4", output: "*\n**\n***\n****" }],
+        tests: [
+          { args: [4], expected: "*\n**\n***\n****", sample: true },
+          { args: [1], expected: "*", sample: true },
+          { args: [5], expected: "*\n**\n***\n****\n*****", sample: false }
+        ]
+      },
+      {
+        id: 33, title: "Even Stars Triangle", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_even_stars",
+        statement: "Print two stars in first row, four stars in second row, and so on for <code>n</code> rows.",
+        hint: "Row <code>i</code> (1-based) prints <code>2 * i</code> stars.",
+        starterCode: 'def print_even_stars(n=4):\n    """Print 2, 4, 6... stars per row."""\n    pass\n',
+        examples: [{ input: "n = 4", output: "**\n****\n******\n********" }],
+        tests: [
+          { args: [4], expected: "**\n****\n******\n********", sample: true },
+          { args: [2], expected: "**\n****", sample: true },
+          { args: [5], expected: "**\n****\n******\n********\n**********", sample: false }
+        ]
+      },
+      {
+        id: 34, title: "Reverse Right-Angled Star Triangle", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_reverse_triangle",
+        statement: "Print a reverse right-angled triangle of stars for <code>n</code> rows.",
+        hint: "Loop from <code>n</code> down to <code>1</code>.",
+        starterCode: 'def print_reverse_triangle(n=5):\n    """Print reverse right-angled star triangle."""\n    pass\n',
+        examples: [{ input: "n = 5", output: "*****\n****\n***\n**\n*" }],
+        tests: [
+          { args: [5], expected: "*****\n****\n***\n**\n*", sample: true },
+          { args: [3], expected: "***\n**\n*", sample: true },
+          { args: [1], expected: "*", sample: false }
+        ]
+      },
+      {
+        id: 35, title: "Number Right-Angled Triangle", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_number_triangle",
+        statement: "Print a right-angled triangle of numbers where the number of columns in each row equals the row number.",
+        hint: "Inner loop prints numbers from <code>1</code> to <code>row</code> without spaces.",
+        starterCode: 'def print_number_triangle(n=5):\n    """Print right-angled triangle of numbers."""\n    pass\n',
+        examples: [{ input: "n = 5", output: "1\n12\n123\n1234\n12345" }],
+        tests: [
+          { args: [5], expected: "1\n12\n123\n1234\n12345", sample: true },
+          { args: [3], expected: "1\n12\n123", sample: true },
+          { args: [1], expected: "1", sample: false }
+        ]
+      },
+      {
+        id: 36, title: "NxN Product Matrix (1-based)", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "product_matrix",
+        statement: "Generate an <code>n x n</code> matrix where each cell contains the product of its 1-based row and column indices (e.g., 3rd row, 4th col = <code>12</code>). Return the 2D list.",
+        hint: "Use nested loops <code>for r in range(1, n+1)</code> and <code>for c in range(1, n+1)</code>.",
+        starterCode: 'def product_matrix(n=5):\n    """Return n x n matrix of (row * col) with 1-based indices."""\n    pass\n',
+        examples: [{ input: "n = 3", output: "[[1, 2, 3], [2, 4, 6], [3, 6, 9]]" }],
+        tests: [
+          { args: [3], expected: [[1,2,3],[2,4,6],[3,6,9]], sample: true },
+          { args: [5], expected: [[1,2,3,4,5],[2,4,6,8,10],[3,6,9,12,15],[4,8,12,16,20],[5,10,15,20,25]], sample: true },
+          { args: [1], expected: [[1]], sample: false }
+        ]
+      },
+      {
+        id: 37, title: "NxM Sum Matrix (1-based)", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "sum_matrix",
+        statement: "Generate an <code>n x m</code> matrix where each cell contains the sum of its 1-based row and column indices. Return the 2D list.",
+        hint: "Cell at <code>(r, c)</code> has value <code>r + c</code> for 1-based indices.",
+        starterCode: 'def sum_matrix(n, m):\n    """Return n x m matrix of (row + col) with 1-based indices."""\n    pass\n',
+        examples: [{ input: "n = 2, m = 4", output: "[[2, 3, 4, 5], [3, 4, 5, 6]]" }],
+        tests: [
+          { args: [2, 4], expected: [[2,3,4,5],[3,4,5,6]], sample: true },
+          { args: [3, 3], expected: [[2,3,4],[3,4,5],[4,5,6]], sample: true },
+          { args: [4, 2], expected: [[2,3],[3,4],[4,5],[5,6]], sample: false }
+        ]
+      },
+      {
+        id: 38, title: "Multiplication Table (1 to 10)", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_mult_table",
+        statement: "Print a multiplication table for numbers <code>1</code> to <code>n</code> (default 10) using nested loops. Print each row as space-separated products.",
+        hint: "Outer loop for rows 1..n, inner loop for cols 1..n.",
+        starterCode: 'def print_mult_table(n=10):\n    """Print n x n multiplication table."""\n    pass\n',
+        examples: [{ input: "n = 3", output: "1 2 3\n2 4 6\n3 6 9" }],
+        tests: [
+          { args: [3], expected: MULT_TABLE_3, sample: true },
+          { args: [10], expected: MULT_TABLE_10, sample: true }
+        ]
+      },
+      {
+        id: 39, title: "Print All Elements of List of Lists", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_all",
+        statement: "Given a list of lists <code>matrix</code>, print all the numbers one by one on separate lines.",
+        hint: "Use <code>for row in matrix: for val in row: print(val)</code>.",
+        starterCode: 'def print_all(matrix):\n    """Print every element in matrix on its own line."""\n    pass\n',
+        examples: [{ input: "matrix = [[1, 5], [7, 4], [5, 9]]", output: "1\n5\n7\n4\n5\n9" }],
+        tests: [
+          { args: [[[1, 5], [7, 4], [5, 9]]], expected: "1\n5\n7\n4\n5\n9", sample: true },
+          { args: [[[10], [20, 30]]], expected: "10\n20\n30", sample: true },
+          { args: [[[-1, 0], [42]]], expected: "-1\n0\n42", sample: false }
+        ]
+      },
+      {
+        id: 40, title: "Print Squares of List of Lists", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_squares",
+        statement: "Given a list of lists <code>matrix</code>, print the squares of the numbers one by one on separate lines.",
+        hint: "Print <code>val * val</code> inside the inner loop.",
+        starterCode: 'def print_squares(matrix):\n    """Print square of each element in matrix."""\n    pass\n',
+        examples: [{ input: "matrix = [[1, 5], [7, 4], [5, 9]]", output: "1\n25\n49\n16\n25\n81" }],
+        tests: [
+          { args: [[[1, 5], [7, 4], [5, 9]]], expected: "1\n25\n49\n16\n25\n81", sample: true },
+          { args: [[[2, 3], [0, -4]]], expected: "4\n9\n0\n16", sample: true }
+        ]
+      },
+      {
+        id: 41, title: "Flatten List of Lists", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "flatten",
+        statement: "Flatten a list of lists <code>matrix</code> into a single list and return it.",
+        hint: "Initialize <code>res = []</code> and append each element from every inner list.",
+        starterCode: 'def flatten(matrix):\n    """Flatten 2D list into 1D list."""\n    pass\n',
+        examples: [{ input: "matrix = [[1, 2], [3, 4]]", output: "[1, 2, 3, 4]" }],
+        tests: [
+          { args: [[[1, 2], [3, 4]]], expected: [1, 2, 3, 4], sample: true },
+          { args: [[[1], [2, 3], [], [4]]], expected: [1, 2, 3, 4], sample: true },
+          { args: [[[]]], expected: [], sample: false }
+        ]
+      },
+      {
+        id: 42, title: "Print Factorials of List of Lists", difficulty: "Medium", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_factorials",
+        statement: "Given a list of lists <code>matrix</code>, print the factorials of the numbers one by one on separate lines.",
+        hint: "Define a separate <code>factorial</code> helper function and call it from inside the nested loop.",
+        starterCode: 'def factorial(n):\n    pass\n\ndef print_factorials(matrix):\n    """Print factorial of each element in matrix."""\n    pass\n',
+        examples: [{ input: "matrix = [[1, 5], [7, 4], [5, 9]]", output: "1\n120\n5040\n24\n120\n362880" }],
+        tests: [
+          { args: [[[1, 5], [7, 4], [5, 9]]], expected: "1\n120\n5040\n24\n120\n362880", sample: true },
+          { args: [[[0, 3], [6]]], expected: "1\n6\n720", sample: true }
+        ]
+      },
+      {
+        id: 43, title: "Total Sum of List of Lists", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "total_sum",
+        statement: "Given a list of lists <code>matrix</code>, find and return the sum of all elements.",
+        hint: "Initialise <code>total = 0</code> outside both loops.",
+        starterCode: 'def total_sum(matrix):\n    """Return total sum of all elements in matrix."""\n    pass\n',
+        examples: [{ input: "matrix = [[1, 2], [3, 4], [5, 6]]", output: "21" }],
+        tests: [
+          { args: [[[1, 2], [3, 4], [5, 6]]], expected: 21, sample: true },
+          { args: [[[-5, 5], [10]]], expected: 10, sample: true },
+          { args: [[[]]], expected: 0, sample: false }
+        ]
+      },
+      {
+        id: 44, title: "Sum of Each Individual List", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_row_sums",
+        statement: "Given a list of lists <code>matrix</code>, print the sum of all elements of each individual list on separate lines.",
+        hint: "Initialise <code>row_sum = 0</code> inside the outer loop (before the inner loop).",
+        starterCode: 'def print_row_sums(matrix):\n    """Print sum of each inner list."""\n    pass\n',
+        examples: [{ input: "matrix = [[1, 2], [3, 4], [5, 6]]", output: "3\n7\n11" }],
+        tests: [
+          { args: [[[1, 2], [3, 4], [5, 6]]], expected: "3\n7\n11", sample: true },
+          { args: [[[10], [2, 3, 5], [0]]], expected: "10\n10\n0", sample: true }
+        ]
+      },
+      {
+        id: 45, title: "Count Even Numbers in Each List", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_even_counts",
+        statement: "Given a list of lists <code>matrix</code>, print the number of even numbers in each individual list on separate lines.",
+        hint: "Reset <code>count = 0</code> for each inner list.",
+        starterCode: 'def print_even_counts(matrix):\n    """Print count of even numbers in each inner list."""\n    pass\n',
+        examples: [{ input: "matrix = [[1, 2], [3, 4, 10, 12], [8, 6]]", output: "1\n3\n2" }],
+        tests: [
+          { args: [[[1, 2], [3, 4, 10, 12], [8, 6]]], expected: "1\n3\n2", sample: true },
+          { args: [[[1, 3, 5], [0, 2]]], expected: "0\n2", sample: true }
+        ]
+      },
+      {
+        id: 46, title: "Count Prime Numbers in Each List", difficulty: "Medium", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_prime_counts",
+        statement: "Given a list of lists <code>matrix</code>, print the number of prime numbers in each individual list on separate lines.",
+        hint: "Define a helper function <code>is_prime(n)</code> and call it inside your loop.",
+        starterCode: 'def is_prime(n):\n    pass\n\ndef print_prime_counts(matrix):\n    """Print count of prime numbers in each inner list."""\n    pass\n',
+        examples: [{ input: "matrix = [[3, 6], [4, 10, 15], [8, 11, 13]]", output: "1\n0\n2" }],
+        tests: [
+          { args: [[[3, 6], [4, 10, 15], [8, 11, 13]]], expected: "1\n0\n2", sample: true },
+          { args: [[[1, 2, 3], [0, 9, 17]]], expected: "2\n1", sample: true }
+        ]
+      },
+      {
+        id: 47, title: "All Pairs from Two Lists", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_pairs",
+        statement: "Print all pairs of elements from two lists <code>list1</code> and <code>list2</code> as tuples <code>(a, b)</code> on separate lines.",
+        hint: "Use <code>print((a, b))</code> inside nested loops.",
+        starterCode: 'def print_pairs(list1, list2):\n    """Print all pairs (a, b) from list1 and list2."""\n    pass\n',
+        examples: [{ input: "list1 = [1, 2], list2 = [3, 4]", output: "(1, 3)\n(1, 4)\n(2, 3)\n(2, 4)" }],
+        tests: [
+          { args: [[1, 2], [3, 4]], expected: "(1, 3)\n(1, 4)\n(2, 3)\n(2, 4)", sample: true },
+          { args: [[5], [6, 7]], expected: "(5, 6)\n(5, 7)", sample: true }
+        ]
+      },
+      {
+        id: 48, title: "Product of All Pairs from Two Lists", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_pair_products",
+        statement: "Print the product of all pairs of elements from two lists <code>list1</code> and <code>list2</code> on separate lines.",
+        hint: "Print <code>a * b</code> inside nested loops.",
+        starterCode: 'def print_pair_products(list1, list2):\n    """Print a * b for all pairs from list1 and list2."""\n    pass\n',
+        examples: [{ input: "list1 = [1, 2], list2 = [3, 4]", output: "3\n4\n6\n8" }],
+        tests: [
+          { args: [[1, 2], [3, 4]], expected: "3\n4\n6\n8", sample: true },
+          { args: [[2, 5], [10]], expected: "20\n50", sample: true }
+        ]
+      },
+      {
+        id: 49, title: "Count Common Elements in Two Lists", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "count_common",
+        statement: "Given two lists containing unique elements, return how many elements from the first list appear in the second list.",
+        hint: "Compare every element in <code>list1</code> against <code>list2</code>.",
+        starterCode: 'def count_common(list1, list2):\n    """Return count of common elements between list1 and list2."""\n    pass\n',
+        examples: [{ input: "list1 = [1, 2, 3], list2 = [2, 3, 4]", output: "2" }],
+        tests: [
+          { args: [[1, 2, 3], [2, 3, 4]], expected: 2, sample: true },
+          { args: [[1, 5], [2, 4]], expected: 0, sample: true },
+          { args: [[7, 8, 9], [9, 8, 7, 10]], expected: 3, sample: false }
+        ]
+      },
+      {
+        id: 50, title: "Maximum in Each Individual List", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_row_max",
+        statement: "Given a list of lists <code>matrix</code>, print the maximum value in each individual list on separate lines.",
+        hint: "Initialize <code>best = row[0]</code> for each inner list.",
+        starterCode: 'def print_row_max(matrix):\n    """Print maximum element of each inner list."""\n    pass\n',
+        examples: [{ input: "matrix = [[1, 2], [3, 4, 5], [6]]", output: "2\n5\n6" }],
+        tests: [
+          { args: [[[1, 2], [3, 4, 5], [6]]], expected: "2\n5\n6", sample: true },
+          { args: [[[-10, -3, -20], [0, -1]]], expected: "-3\n0", sample: true }
+        ]
+      },
+      {
+        id: 51, title: "Transpose of a 3x3 Matrix", difficulty: "Medium", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "transpose_matrix",
+        statement: "Given a 3x3 matrix, return its transpose (rows become columns and columns become rows).",
+        hint: "<code>res[j][i] = matrix[i][j]</code>.",
+        starterCode: 'def transpose_matrix(matrix):\n    """Return transpose of 3x3 matrix."""\n    pass\n',
+        examples: [{ input: "[[1,2,3],[4,5,6],[7,8,9]]", output: "[[1,4,7],[2,5,8],[3,6,9]]" }],
+        tests: [
+          { args: [[[1,2,3],[4,5,6],[7,8,9]]], expected: [[1,4,7],[2,5,8],[3,6,9]], sample: true },
+          { args: [[[1,0,0],[0,1,0],[0,0,1]]], expected: [[1,0,0],[0,1,0],[0,0,1]], sample: true }
+        ]
+      },
+      {
+        id: 52, title: "Diagonal Sum of a 3x3 Matrix", difficulty: "Easy", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "diagonal_sum",
+        statement: "Calculate and return the sum of the main diagonal elements of a 3x3 matrix.",
+        hint: "Sum <code>matrix[i][i]</code> for <code>i</code> in <code>range(3)</code>.",
+        starterCode: 'def diagonal_sum(matrix):\n    """Return sum of main diagonal of 3x3 matrix."""\n    pass\n',
+        examples: [{ input: "[[1,2,3],[4,5,6],[7,8,9]]", output: "15" }],
+        tests: [
+          { args: [[[1,2,3],[4,5,6],[7,8,9]]], expected: 15, sample: true },
+          { args: [[[10,0,0],[0,20,0],[0,0,30]]], expected: 60, sample: true }
+        ]
+      },
+      {
+        id: 53, title: "NxN Alternating 0s and 1s Matrix", difficulty: "Medium", category: "Concept 4A: Nested Loops Practice", mode: "stdout", fn: "print_checkerboard",
+        statement: "Generate an <code>n x n</code> matrix with alternating <code>0</code>s and <code>1</code>s, starting with <code>0</code>. Print each row with space-separated values.",
+        hint: "Cell value at <code>(r, c)</code> is <code>(r + c) % 2</code>.",
+        starterCode: 'def print_checkerboard(n=4):\n    """Print n x n alternating 0s and 1s starting with 0."""\n    pass\n',
+        examples: [{ input: "n = 4", output: "0 1 0 1\n1 0 1 0\n0 1 0 1\n1 0 1 0" }],
+        tests: [
+          { args: [4], expected: "0 1 0 1\n1 0 1 0\n0 1 0 1\n1 0 1 0", sample: true },
+          { args: [3], expected: "0 1 0\n1 0 1\n0 1 0", sample: true },
+          { args: [1], expected: "0", sample: false }
+        ]
+      },
+      {
+        id: 54, title: "Sum of All Pairs in a List", difficulty: "Medium", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "pair_sums",
+        statement: "Given a list of distinct numbers <code>nums</code>, return another list containing the sum of all unique pairs <code>nums[i] + nums[j]</code> for <code>i < j</code>.",
+        hint: "Outer loop <code>i</code> from <code>0</code> to <code>n-1</code>, inner loop <code>j</code> from <code>i+1</code> to <code>n-1</code>.",
+        starterCode: 'def pair_sums(nums):\n    """Return list of sums of all pairs (i < j)."""\n    pass\n',
+        examples: [{ input: "nums = [1, 2, 3]", output: "[3, 4, 5]" }],
+        tests: [
+          { args: [[1, 2, 3]], expected: [3, 4, 5], sample: true },
+          { args: [[10, 20, 30]], expected: [30, 40, 50], sample: true }
+        ]
+      },
+      {
+        id: 55, title: "Ratio of All Pairs in a List", difficulty: "Medium", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "pair_ratios",
+        statement: "Given a list of distinct numbers <code>nums</code> (may contain zero), return another list containing the ratio <code>nums[i] / nums[j]</code> for all unique pairs <code>i < j</code>, skipping any pair where <code>nums[j] == 0</code>.",
+        hint: "Check <code>if nums[j] != 0:</code> before dividing.",
+        starterCode: 'def pair_ratios(nums):\n    """Return list of nums[i] / nums[j] for i < j where nums[j] != 0."""\n    pass\n',
+        examples: [{ input: "nums = [2, 4, 0]", output: "[0.5]" }, { input: "nums = [0, 2, 4]", output: "[0.0, 0.0, 0.5]" }],
+        tests: [
+          { args: [[2, 4, 0]], expected: [0.5], sample: true },
+          { args: [[0, 2, 4]], expected: [0.0, 0.0, 0.5], sample: true },
+          { args: [[6, 3, 2]], expected: [2.0, 3.0, 1.5], sample: false }
+        ]
+      },
+      {
+        id: 56, title: "Factorials Without Separate Function", difficulty: "Medium", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "list_factorials_no_helper",
+        constraint: "no_helper_func",
+        constraintText: "Constraint: Do NOT define any separate helper function.",
+        statement: "Given a list of positive integers <code>nums</code>, return a list of the factorial of all these numbers without defining a separate function for factorials.",
+        hint: "Compute each factorial inline using an inner loop.",
+        starterCode: 'def list_factorials_no_helper(nums):\n    """Return list of factorials without a helper function."""\n    pass\n',
+        examples: [{ input: "nums = [1, 3, 5]", output: "[1, 6, 120]" }],
+        tests: [
+          { args: [[1, 3, 5]], expected: [1, 6, 120], sample: true },
+          { args: [[4, 6]], expected: [24, 720], sample: true }
+        ]
+      },
+      {
+        id: 57, title: "Primes Up to N Without Separate Function", difficulty: "Medium", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "primes_up_to_n_no_helper",
+        constraint: "no_helper_func",
+        constraintText: "Constraint: Do NOT define any separate helper function.",
+        statement: "Given a positive integer <code>n</code>, return a list of all prime numbers from 1 up to <code>n</code> without defining a separate function for prime checking.",
+        hint: "Use an outer loop for <code>num</code> from 2 to <code>n</code> and an inner loop to test divisors.",
+        starterCode: 'def primes_up_to_n_no_helper(n):\n    """Return list of primes up to n without a helper function."""\n    pass\n',
+        examples: [{ input: "n = 10", output: "[2, 3, 5, 7]" }],
+        tests: [
+          { args: [10], expected: [2, 3, 5, 7], sample: true },
+          { args: [2], expected: [2], sample: true },
+          { args: [20], expected: [2, 3, 5, 7, 11, 13, 17, 19], sample: false }
+        ]
+      },
+      {
+        id: 58, title: "Sum of Primes Up to N Without Separate Function", difficulty: "Medium", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "sum_primes_no_helper",
+        constraint: "no_helper_func",
+        constraintText: "Constraint: Do NOT define any separate helper function.",
+        statement: "Given a positive integer <code>n</code>, return the sum of all prime numbers from 1 up to <code>n</code> without defining a separate function for prime checking.",
+        hint: "Add each prime found directly to a running total.",
+        starterCode: 'def sum_primes_no_helper(n):\n    """Return sum of primes up to n without a helper function."""\n    pass\n',
+        examples: [{ input: "n = 10", output: "17" }],
+        tests: [
+          { args: [10], expected: 17, sample: true },
+          { args: [1], expected: 0, sample: true },
+          { args: [20], expected: 77, sample: false }
+        ]
+      },
+      {
+        id: 59, title: "Mode Without Dictionary", difficulty: "Hard", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "find_mode_no_dict",
+        constraint: "no_dict",
+        constraintText: "Constraint: Do NOT use a dictionary (<code>{}</code>, <code>dict()</code>, or <code>Counter</code>).",
+        unordered: true,
+        statement: "Given a list of integers <code>nums</code>, return its mode (list of numbers with highest frequency of occurrence). Do not use a dictionary.",
+        hint: "Use nested loops to count frequency of each element, track <code>max_freq</code>, and collect unique elements matching <code>max_freq</code>.",
+        starterCode: 'def find_mode_no_dict(nums):\n    """Return list of mode(s) without using a dictionary."""\n    pass\n',
+        examples: [{ input: "nums = [1, 2, 2, 3, 3]", output: "[2, 3]" }],
+        tests: [
+          { args: [[1, 2, 2, 3, 3]], expected: [2, 3], sample: true },
+          { args: [[4, 1, 2, 4, 3, 4]], expected: [4], sample: true },
+          { args: [[5, 5, 1, 1, 9]], expected: [1, 5], sample: false }
+        ]
+      },
+      {
+        id: 60, title: "Sort List of Lists by Inner Sum (No Inbuilt Sort)", difficulty: "Hard", category: "Concept 4A: Nested Loops Practice", mode: "return", fn: "sort_by_inner_sum",
+        constraint: "no_builtin_sort",
+        constraintText: "Constraint: Do NOT use any inbuilt sorting function (<code>.sort()</code> or <code>sorted()</code>).",
+        statement: "Given a list of lists of integers, return a list sorted in ascending order based on the sum of each inner list. Do not use any inbuilt function for sorting.",
+        hint: "Implement bubble sort or selection sort comparing the sum of adjacent inner lists.",
+        starterCode: 'def sort_by_inner_sum(lists):\n    """Sort list of lists by inner sum without inbuilt sort."""\n    pass\n',
+        examples: [{ input: "lists = [[3, 4], [1, 1], [2, 2]]", output: "[[1, 1], [2, 2], [3, 4]]" }],
+        tests: [
+          { args: [[[3, 4], [1, 1], [2, 2]]], expected: [[1, 1], [2, 2], [3, 4]], sample: true },
+          { args: [[[10], [1, 2, 3], [-5, 2]]], expected: [[-5, 2], [1, 2, 3], [10]], sample: true }
+        ]
+      },
+
+      // ===================== CATEGORY 5: NESTED LOOPS CORE (61-70) =====================
+      {
+        id: 61, title: "Unique Pair Sums", difficulty: "Medium", category: "Concept 4B: Nested Loops Core", mode: "return", fn: "unique_pair_sums",
+        statement: "Given a list of distinct numbers <code>nums</code>, return another list which contains the sum of all pairs of numbers in the given list (the same pair should not be taken twice).",
+        hint: "Loop <code>i</code> from <code>0</code> to <code>n-1</code> and <code>j</code> from <code>i+1</code> to <code>n-1</code>.",
+        starterCode: 'def unique_pair_sums(nums):\n    """Return list of unique pair sums (i < j)."""\n    pass\n',
+        examples: [{ input: "nums = [1, 2, 3, 4]", output: "[3, 4, 5, 5, 6, 7]" }],
+        tests: [
+          { args: [[1, 2, 3, 4]], expected: [3, 4, 5, 5, 6, 7], sample: true },
+          { args: [[5, -2]], expected: [3], sample: true }
+        ]
+      },
+      {
+        id: 62, title: "Unique Pair Ratios", difficulty: "Medium", category: "Concept 4B: Nested Loops Core", mode: "return", fn: "unique_pair_ratios",
+        statement: "Given a list of distinct numbers <code>nums</code> (may contain zero), return another list which contains the ratio <code>nums[i] / nums[j]</code> for all unique pairs (<code>i < j</code>), skipping pairs where <code>nums[j] == 0</code>.",
+        hint: "Skip division whenever <code>nums[j] == 0</code>.",
+        starterCode: 'def unique_pair_ratios(nums):\n    """Return list of unique pair ratios nums[i]/nums[j] (i < j)."""\n    pass\n',
+        examples: [{ input: "nums = [4, 2, 0]", output: "[2.0]" }],
+        tests: [
+          { args: [[4, 2, 0]], expected: [2.0], sample: true },
+          { args: [[0, 5, 10]], expected: [0.0, 0.0, 0.5], sample: true }
+        ]
+      },
+      {
+        id: 63, title: "Factorials of List", difficulty: "Easy", category: "Concept 4B: Nested Loops Core", mode: "return", fn: "list_factorials",
+        statement: "Given a list of positive integers <code>nums</code>, return a list of the factorial of all these numbers.",
+        hint: "Compute the factorial of each element and append to a result list.",
+        starterCode: 'def list_factorials(nums):\n    """Return list of factorials of nums."""\n    pass\n',
+        examples: [{ input: "nums = [1, 2, 3, 4]", output: "[1, 2, 6, 24]" }],
+        tests: [
+          { args: [[1, 2, 3, 4]], expected: [1, 2, 6, 24], sample: true },
+          { args: [[5, 6]], expected: [120, 720], sample: true }
+        ]
+      },
+      {
+        id: 64, title: "Primes Up to N", difficulty: "Easy", category: "Concept 4B: Nested Loops Core", mode: "return", fn: "primes_up_to_n",
+        statement: "Given a positive integer <code>n</code>, return a list of all prime numbers from 1 up to <code>n</code>.",
+        hint: "Check each integer from 2 to <code>n</code> for primality.",
+        starterCode: 'def primes_up_to_n(n):\n    """Return list of all primes from 1 to n."""\n    pass\n',
+        examples: [{ input: "n = 10", output: "[2, 3, 5, 7]" }],
+        tests: [
+          { args: [10], expected: [2, 3, 5, 7], sample: true },
+          { args: [1], expected: [], sample: true },
+          { args: [15], expected: [2, 3, 5, 7, 11, 13], sample: false }
+        ]
+      },
+      {
+        id: 65, title: "Sum of Primes Up to N", difficulty: "Easy", category: "Concept 4B: Nested Loops Core", mode: "return", fn: "sum_of_primes",
+        statement: "Given a positive integer <code>n</code>, return the sum of all prime numbers from 1 up to <code>n</code>.",
+        hint: "Accumulate all primes from 2 up to <code>n</code>.",
+        starterCode: 'def sum_of_primes(n):\n    """Return sum of all primes from 1 to n."""\n    pass\n',
+        examples: [{ input: "n = 10", output: "17" }],
+        tests: [
+          { args: [10], expected: 17, sample: true },
+          { args: [1], expected: 0, sample: true },
+          { args: [20], expected: 77, sample: false }
+        ]
+      },
+      {
+        id: 66, title: "Co-Primes List and Count", difficulty: "Medium", category: "Concept 4B: Nested Loops Core", mode: "return", fn: "find_coprimes",
+        statement: "Given a list of positive integers <code>nums</code>, return <code>(coprime_pairs_list, count)</code> where each pair <code>(nums[i], nums[j])</code> with <code>i < j</code> has <code>gcd == 1</code>.",
+        hint: "Check every pair <code>(i, j)</code> with <code>i < j</code>; if <code>gcd(nums[i], nums[j]) == 1</code>, add <code>(nums[i], nums[j])</code>.",
+        starterCode: 'def find_coprimes(nums):\n    """Return (list_of_coprime_pairs, count)."""\n    pass\n',
+        examples: [{ input: "nums = [2, 3, 4, 5]", output: "([(2, 3), (2, 5), (3, 4), (3, 5), (4, 5)], 5)" }],
+        tests: [
+          { args: [[2, 3, 4, 5]], expected: [[[2,3],[2,5],[3,4],[3,5],[4,5]], 5], sample: true },
+          { args: [[2, 4, 6]], expected: [[], 0], sample: true }
+        ]
+      },
+      {
+        id: 67, title: "Sum of Two 2D Matrices", difficulty: "Easy", category: "Concept 4B: Nested Loops Core", mode: "return", fn: "add_matrices",
+        statement: "Given two 2D matrices <code>m1</code> and <code>m2</code> of the same dimensions, return their element-wise sum.",
+        hint: "Create a result matrix where <code>res[i][j] = m1[i][j] + m2[i][j]</code>.",
+        starterCode: 'def add_matrices(m1, m2):\n    """Return element-wise sum of 2D matrices m1 and m2."""\n    pass\n',
+        examples: [{ input: "m1 = [[1,2],[3,4]], m2 = [[5,6],[7,8]]", output: "[[6,8],[10,12]]" }],
+        tests: [
+          { args: [[[1,2],[3,4]], [[5,6],[7,8]]], expected: [[6,8],[10,12]], sample: true },
+          { args: [[[0, -1]], [[1, 1]]], expected: [[1, 0]], sample: true }
+        ]
+      },
+      {
+        id: 68, title: "Custom Sort and Median", difficulty: "Medium", category: "Concept 4B: Nested Loops Core", mode: "return", fn: "custom_median",
+        constraint: "no_builtin_sort",
+        constraintText: "Constraint: Sort the list on your own — do NOT use <code>.sort()</code> or <code>sorted()</code>.",
+        statement: "Given a non-empty list of integers <code>nums</code>, sort it on your own (without inbuilt sort) and return the median.",
+        hint: "Sort with bubble/selection sort. If length <code>n</code> is odd, return <code>arr[n//2]</code>; if even, return <code>(arr[n//2 - 1] + arr[n//2]) / 2</code>.",
+        starterCode: 'def custom_median(nums):\n    """Sort nums without inbuilt sort and return median."""\n    pass\n',
+        examples: [{ input: "nums = [5, 1, 3]", output: "3" }, { input: "nums = [4, 1, 2, 3]", output: "2.5" }],
+        tests: [
+          { args: [[5, 1, 3]], expected: 3, sample: true },
+          { args: [[4, 1, 2, 3]], expected: 2.5, sample: true },
+          { args: [[10]], expected: 10, sample: false }
+        ]
+      },
+      {
+        id: 69, title: "Mode Without Dictionary (Core)", difficulty: "Hard", category: "Concept 4B: Nested Loops Core", mode: "return", fn: "mode_without_dict",
+        constraint: "no_dict",
+        constraintText: "Constraint: Do NOT use a dictionary.",
+        unordered: true,
+        statement: "Given a list of integers <code>nums</code>, return its mode (list of numbers with highest frequency of occurrence). Do not use a dictionary.",
+        hint: "Count occurrences with nested loops and collect unique elements with maximum frequency.",
+        starterCode: 'def mode_without_dict(nums):\n    """Return mode list without using a dictionary."""\n    pass\n',
+        examples: [{ input: "nums = [1, 2, 2, 3, 3]", output: "[2, 3]" }],
+        tests: [
+          { args: [[1, 2, 2, 3, 3]], expected: [2, 3], sample: true },
+          { args: [[7, 7, 1, 2]], expected: [7], sample: true }
+        ]
+      },
+      {
+        id: 70, title: "Sort Lists by Inner Sum (Core)", difficulty: "Hard", category: "Concept 4B: Nested Loops Core", mode: "return", fn: "sort_lists_by_sum",
+        constraint: "no_builtin_sort",
+        constraintText: "Constraint: Do NOT use any inbuilt sorting function.",
+        statement: "Given a list of lists of integers, return a list sorted in ascending order based on the sum of each inner list. Do not use any inbuilt function for sorting.",
+        hint: "Use bubble sort or insertion sort comparing inner list sums.",
+        starterCode: 'def sort_lists_by_sum(lists):\n    """Sort list of lists by inner sum without inbuilt sort."""\n    pass\n',
+        examples: [{ input: "lists = [[5, 5], [1, 2], [2, 2]]", output: "[[1, 2], [2, 2], [5, 5]]" }],
+        tests: [
+          { args: [[[5, 5], [1, 2], [2, 2]]], expected: [[1, 2], [2, 2], [5, 5]], sample: true },
+          { args: [[[0], [-2, -1], [4]]], expected: [[-2, -1], [0], [4]], sample: true }
+        ]
+      },
+
+      // ===================== CATEGORY 6: DICTIONARIES (71-80) =====================
+      {
+        id: 71, title: "Two Lists to Dictionary", difficulty: "Easy", category: "Concept 5: Dictionaries", mode: "return", fn: "lists_to_dict",
+        statement: "Given two lists <code>keys</code> and <code>values</code>, return a dictionary with keys from the first list and values from the second. If the list sizes differ, use the length of the shorter one.",
+        hint: "Loop up to <code>min(len(keys), len(values))</code>.",
+        starterCode: 'def lists_to_dict(keys, values):\n    """Create dict from keys and values using shorter length."""\n    pass\n',
+        examples: [{ input: "keys = ['a', 'b', 'c'], values = [1, 2]", output: "{'a': 1, 'b': 2}" }],
+        tests: [
+          { args: [['a', 'b', 'c'], [1, 2]], expected: {a: 1, b: 2}, sample: true },
+          { args: [['x', 'y'], [10, 20]], expected: {x: 10, y: 20}, sample: true }
+        ]
+      },
+      {
+        id: 72, title: "Merge Two Dictionaries", difficulty: "Easy", category: "Concept 5: Dictionaries", mode: "return", fn: "merge_dicts",
+        statement: "Given two dictionaries <code>d1</code> and <code>d2</code>, merge them and return a single dictionary (<code>d2</code> overwrites <code>d1</code> on duplicate keys).",
+        hint: "Copy <code>d1</code> into a new dict and add all items from <code>d2</code>.",
+        starterCode: 'def merge_dicts(d1, d2):\n    """Merge d1 and d2 into a single dictionary."""\n    pass\n',
+        examples: [{ input: "d1 = {'a': 1, 'b': 2}, d2 = {'b': 3, 'c': 4}", output: "{'a': 1, 'b': 3, 'c': 4}" }],
+        tests: [
+          { args: [{a: 1, b: 2}, {b: 3, c: 4}], expected: {a: 1, b: 3, c: 4}, sample: true },
+          { args: [{}, {x: 9}], expected: {x: 9}, sample: true }
+        ]
+      },
+      {
+        id: 73, title: "Key Exists in Dictionary", difficulty: "Easy", category: "Concept 5: Dictionaries", mode: "return", fn: "key_exists",
+        statement: "Given a dictionary <code>d</code> and a <code>key</code>, return <code>True</code> if the key is present in the dictionary, else return <code>False</code>.",
+        hint: "Use <code>return key in d</code>.",
+        starterCode: 'def key_exists(d, key):\n    """Return True if key is in d, else False."""\n    pass\n',
+        examples: [{ input: "d = {'a': 1}, key = 'a'", output: "True" }],
+        tests: [
+          { args: [{a: 1, b: 2}, 'a'], expected: true, sample: true },
+          { args: [{a: 1, b: 2}, 'z'], expected: false, sample: true }
+        ]
+      },
+      {
+        id: 74, title: "Filter Dictionary by Keys", difficulty: "Easy", category: "Concept 5: Dictionaries", mode: "return", fn: "filter_dict",
+        statement: "Given a dictionary <code>d</code> and a list of keys <code>key_list</code>, return a new dictionary containing only the keys from <code>key_list</code> that exist in <code>d</code>.",
+        hint: "Iterate over <code>key_list</code> and copy <code>d[k]</code> if <code>k in d</code>.",
+        starterCode: 'def filter_dict(d, key_list):\n    """Return new dict with only keys in key_list."""\n    pass\n',
+        examples: [{ input: "d = {'a': 1, 'b': 2, 'c': 3}, key_list = ['a', 'c', 'z']", output: "{'a': 1, 'c': 3}" }],
+        tests: [
+          { args: [{a: 1, b: 2, c: 3}, ['a', 'c', 'z']], expected: {a: 1, c: 3}, sample: true },
+          { args: [{x: 10}, ['y']], expected: {}, sample: true }
+        ]
+      },
+      {
+        id: 75, title: "Invert Dictionary", difficulty: "Easy", category: "Concept 5: Dictionaries", mode: "return", fn: "invert_dict",
+        statement: "Given a dictionary <code>d</code> (with unique values), return the inverted dictionary where keys become values and values become keys.",
+        hint: "For <code>k, v in d.items(): res[v] = k</code>.",
+        starterCode: 'def invert_dict(d):\n    """Return inverted dictionary {v: k}."""\n    pass\n',
+        examples: [{ input: "d = {'a': 1, 'b': 2}", output: "{1: 'a', 2: 'b'}" }],
+        tests: [
+          { args: [{a: '1', b: '2'}], expected: {'1': 'a', '2': 'b'}, sample: true },
+          { args: [{x: 'hello'}], expected: {hello: 'x'}, sample: true }
+        ]
+      },
+      {
+        id: 76, title: "Subject Average Marks", difficulty: "Easy", category: "Concept 5: Dictionaries", mode: "return", fn: "subject_averages",
+        statement: "Given a dictionary <code>marks_dict</code> containing student names as keys and a list of marks in 3 subjects as values, return a list <code>[avg1, avg2, avg3]</code> containing the average marks for each subject.",
+        hint: "Sum marks at index 0, 1, and 2 across all students and divide by <code>len(marks_dict)</code>.",
+        starterCode: 'def subject_averages(marks_dict):\n    """Return [avg_sub1, avg_sub2, avg_sub3]."""\n    pass\n',
+        examples: [{ input: "{'A': [80, 90, 70], 'B': [60, 70, 90]}", output: "[70.0, 80.0, 80.0]" }],
+        tests: [
+          { args: [{A: [80, 90, 70], B: [60, 70, 90]}], expected: [70.0, 80.0, 80.0], sample: true },
+          { args: [{S1: [100, 50, 75]}], expected: [100.0, 50.0, 75.0], sample: true }
+        ]
+      },
+      {
+        id: 77, title: "Student CGPA Calculator", difficulty: "Medium", category: "Concept 5: Dictionaries", mode: "return", fn: "calculate_cgpa",
+        statement: "Given <code>marks_dict</code> mapping student names to <code>[m1, m2, m3]</code>, return <code>{student: cgpa}</code>.<br>Grading: <code>&gt; 80</code> = 10 pts, <code>60–80</code> = 8 pts, <code>40–60</code> (i.e. <code>>= 40 and < 60</code>) = 6 pts, <code>&lt; 40</code> = 0 pts. Credits: Course1 = 4, Course2 = 10, Course3 = 6 (Total 20).",
+        hint: "Convert each mark to grade points, compute <code>(gp1*4 + gp2*10 + gp3*6) / 20</code>.",
+        starterCode: 'def calculate_cgpa(marks_dict):\n    """Return {student: cgpa} using credit weights 4, 10, 6."""\n    pass\n',
+        examples: [{ input: "{'Satgur': [85, 75, 50]}", output: "{'Satgur': 7.8}" }],
+        tests: [
+          { args: [{Satgur: [85, 75, 50]}], expected: {Satgur: 7.8}, sample: true },
+          { args: [{A: [90, 90, 90], B: [30, 30, 30]}], expected: {A: 10.0, B: 0.0}, sample: true }
+        ]
+      },
+      {
+        id: 78, title: "People Who Like a Fruit", difficulty: "Easy", category: "Concept 5: Dictionaries", mode: "return", fn: "fruit_lovers",
+        unordered: true,
+        statement: "Given a <code>fruit</code> name and a dictionary <code>prefs</code> mapping people names to lists of fruits they like, return a list of names of people who like <code>fruit</code>.",
+        hint: "Check <code>if fruit in fruits:</code> for each person.",
+        starterCode: 'def fruit_lovers(fruit, prefs):\n    """Return list of people who like fruit."""\n    pass\n',
+        examples: [{ input: "fruit = 'apple', prefs = {'A': ['apple', 'mango'], 'B': ['banana']}", output: "['A']" }],
+        tests: [
+          { args: ['apple', {A: ['apple', 'mango'], B: ['banana'], C: ['apple']}], expected: ['A', 'C'], sample: true },
+          { args: ['kiwi', {A: ['apple']}], expected: [], sample: true }
+        ]
+      },
+      {
+        id: 79, title: "Mode Using Dictionary", difficulty: "Medium", category: "Concept 5: Dictionaries", mode: "return", fn: "mode_with_dict",
+        constraint: "require_dict",
+        constraintText: "Constraint: You MUST use a dictionary in your solution.",
+        unordered: true,
+        statement: "Given a list of integers <code>nums</code>, return its mode (list of numbers with highest frequency of occurrence) by using a dictionary in your code.",
+        hint: "Count frequencies in a dict <code>freq</code>, find <code>max(freq.values())</code>, and return all keys with that count.",
+        starterCode: 'def mode_with_dict(nums):\n    """Return mode list using a dictionary."""\n    pass\n',
+        examples: [{ input: "nums = [1, 2, 2, 3, 3]", output: "[2, 3]" }],
+        tests: [
+          { args: [[1, 2, 2, 3, 3]], expected: [2, 3], sample: true },
+          { args: [[9, 1, 9, 2]], expected: [9], sample: true }
+        ]
+      },
+      {
+        id: 80, title: "Word Frequency Dictionary", difficulty: "Easy", category: "Concept 5: Dictionaries", mode: "return", fn: "word_frequency",
+        statement: "Given a list of words <code>words</code>, return a dictionary where the key is the word and the value is the number of times it occurs.",
+        hint: "Use <code>freq[w] = freq.get(w, 0) + 1</code>.",
+        starterCode: 'def word_frequency(words):\n    """Return {word: count} dictionary."""\n    pass\n',
+        examples: [{ input: "words = ['hi', 'hello', 'hi']", output: "{'hi': 2, 'hello': 1}" }],
+        tests: [
+          { args: [['hi', 'hello', 'hi']], expected: {hi: 2, hello: 1}, sample: true },
+          { args: [[]], expected: {}, sample: true }
+        ]
+      },
+
+      // ===================== CATEGORY 7: STRINGS (81-90) =====================
+      {
+        id: 81, title: "String Length (No len())", difficulty: "Easy", category: "Concept 6: Strings", mode: "return", fn: "string_length",
+        constraint: "no_len",
+        constraintText: "Constraint: Do NOT use the inbuilt <code>len()</code> function.",
+        statement: "Given a string <code>s</code>, return its length without using the inbuilt <code>len()</code> function.",
+        hint: "Loop <code>for _ in s: count += 1</code>.",
+        starterCode: 'def string_length(s):\n    """Return length of s without using len()."""\n    pass\n',
+        examples: [{ input: "s = 'KhalsaTech'", output: "10" }],
+        tests: [
+          { args: ["KhalsaTech"], expected: 10, sample: true },
+          { args: [""], expected: 0, sample: true }
+        ]
+      },
+      {
+        id: 82, title: "Reverse String (No Slicing)", difficulty: "Easy", category: "Concept 6: Strings", mode: "return", fn: "reverse_string",
+        constraint: "no_slicing",
+        constraintText: "Constraint: Do NOT use string slicing (e.g. <code>s[::-1]</code>).",
+        statement: "Given a string <code>s</code>, return the string in reverse order without using string slicing.",
+        hint: "Prepend each character: <code>rev = ch + rev</code>.",
+        starterCode: 'def reverse_string(s):\n    """Return reversed string without slicing."""\n    pass\n',
+        examples: [{ input: "s = 'python'", output: "'nohtyp'" }],
+        tests: [
+          { args: ["python"], expected: "nohtyp", sample: true },
+          { args: [""], expected: "", sample: true }
+        ]
+      },
+      {
+        id: 83, title: "Count Vowels", difficulty: "Easy", category: "Concept 6: Strings", mode: "return", fn: "count_vowels",
+        statement: "Given a string <code>s</code>, return the number of vowels (<code>a, e, i, o, u</code>, case-insensitive) in it.",
+        hint: "Check <code>if ch.lower() in 'aeiou':</code>.",
+        starterCode: 'def count_vowels(s):\n    """Return count of vowels in s."""\n    pass\n',
+        examples: [{ input: "s = 'Hello World'", output: "3" }],
+        tests: [
+          { args: ["Hello World"], expected: 3, sample: true },
+          { args: ["AEIOU"], expected: 5, sample: true },
+          { args: ["xyz"], expected: 0, sample: false }
+        ]
+      },
+      {
+        id: 84, title: "Count Words", difficulty: "Easy", category: "Concept 6: Strings", mode: "return", fn: "count_words",
+        statement: "Given a string <code>s</code>, return the number of words in it using space as a separator.",
+        hint: "Use <code>len(s.split())</code> or track transitions from space to non-space.",
+        starterCode: 'def count_words(s):\n    """Return number of space-separated words in s."""\n    pass\n',
+        examples: [{ input: "s = 'Python is awesome'", output: "3" }],
+        tests: [
+          { args: ["Python is awesome"], expected: 3, sample: true },
+          { args: ["   "], expected: 0, sample: true },
+          { args: ["one"], expected: 1, sample: false }
+        ]
+      },
+      {
+        id: 85, title: "Capitalize Each Word", difficulty: "Easy", category: "Concept 6: Strings", mode: "return", fn: "capitalize_words",
+        statement: "Given a string <code>s</code>, return the string with the first letter of each word capitalized.",
+        hint: "Split by space, capitalize each word, and join with a space.",
+        starterCode: 'def capitalize_words(s):\n    """Capitalize the first letter of each word."""\n    pass\n',
+        examples: [{ input: "s = 'hello world from python'", output: "'Hello World From Python'" }],
+        tests: [
+          { args: ["hello world from python"], expected: "Hello World From Python", sample: true },
+          { args: ["satgur singh"], expected: "Satgur Singh", sample: true }
+        ]
+      },
+      {
+        id: 86, title: "Longest Word Length", difficulty: "Easy", category: "Concept 6: Strings", mode: "return", fn: "longest_word_length",
+        statement: "Given a string <code>s</code>, return the length of the longest word in it (space-separated). Return <code>0</code> for an empty string.",
+        hint: "Split words and find the maximum length.",
+        starterCode: 'def longest_word_length(s):\n    """Return length of the longest word in s."""\n    pass\n',
+        examples: [{ input: "s = 'I love programming'", output: "11" }],
+        tests: [
+          { args: ["I love programming"], expected: 11, sample: true },
+          { args: [""], expected: 0, sample: true },
+          { args: ["a bb ccc"], expected: 3, sample: false }
+        ]
+      },
+      {
+        id: 87, title: "Valid Email Address", difficulty: "Medium", category: "Concept 6: Strings", mode: "return", fn: "is_valid_email",
+        statement: "Given a string <code>s</code>, return <code>True</code> if it is a valid email address (no spaces, exactly one <code>@</code>, non-empty local part, domain contains <code>.</code> with non-empty domain name and TLD of length >= 2), else return <code>False</code>.",
+        hint: "Check for spaces, split on <code>@</code> (must give 2 parts), then verify the domain part has a dot and valid TLD.",
+        starterCode: 'def is_valid_email(s):\n    """Return True if s is a valid email address."""\n    pass\n',
+        examples: [{ input: "s = 'user@example.com'", output: "True" }, { input: "s = 'bad@domain'", output: "False" }],
+        tests: [
+          { args: ["user@example.com"], expected: true, sample: true },
+          { args: ["bad@domain"], expected: false, sample: true },
+          { args: ["a b@c.com"], expected: false, sample: false },
+          { args: ["@example.com"], expected: false, sample: false },
+          { args: ["satgur.singh@sitare.org"], expected: true, sample: false }
+        ]
+      },
+      {
+        id: 88, title: "Valid Indian Mobile Number", difficulty: "Easy", category: "Concept 6: Strings", mode: "return", fn: "is_valid_indian_mobile",
+        statement: "Given a string <code>s</code>, return <code>True</code> if it is a valid Indian mobile number (10 digits starting with 6–9, optionally prefixed with <code>+91</code> or <code>0</code>), else return <code>False</code>.",
+        hint: "Strip optional <code>+91</code> or leading <code>0</code>, then check length is 10, all digits, and first digit in <code>'6789'</code>.",
+        starterCode: 'def is_valid_indian_mobile(s):\n    """Return True if s is a valid Indian mobile number."""\n    pass\n',
+        examples: [{ input: "s = '+919876543210'", output: "True" }, { input: "s = '5123456789'", output: "False" }],
+        tests: [
+          { args: ["+919876543210"], expected: true, sample: true },
+          { args: ["5123456789"], expected: false, sample: true },
+          { args: ["09876543210"], expected: true, sample: false },
+          { args: ["9876543210"], expected: true, sample: false },
+          { args: ["98765"], expected: false, sample: false }
+        ]
+      },
+      {
+        id: 89, title: "Palindrome String (No Slicing)", difficulty: "Medium", category: "Concept 6: Strings", mode: "return", fn: "is_palindrome_str",
+        constraint: "no_slicing",
+        constraintText: "Constraint: Do NOT use string slicing.",
+        statement: "Given a string <code>s</code>, return <code>True</code> if it is a palindrome (<strong>case-sensitive</strong> and <strong>ignore spaces</strong>), else return <code>False</code>. Do not use string slicing.",
+        hint: "Remove spaces first, then use two pointers (<code>left</code> and <code>right</code>) moving inward.",
+        starterCode: 'def is_palindrome_str(s):\n    """Case-sensitive palindrome check ignoring spaces, no slicing."""\n    pass\n',
+        examples: [{ input: "s = 'nurses run'", output: "True" }, { input: "s = 'Nurses run'", output: "False" }],
+        tests: [
+          { args: ["nurses run"], expected: true, sample: true },
+          { args: ["Nurses run"], expected: false, sample: true },
+          { args: ["race car"], expected: true, sample: false }
+        ]
+      },
+      {
+        id: 90, title: "Paragraph to Sentences", difficulty: "Medium", category: "Concept 6: Strings", mode: "return", fn: "split_sentences",
+        statement: "Given a paragraph <code>paragraph</code>, return a list of sentences. Use <code>.</code>, <code>!</code>, and <code>?</code> as delimiters, keeping the punctuation marks at the end of each sentence (trimmed of leading/trailing whitespace).",
+        hint: "Build each sentence character by character; whenever you hit <code>.</code>, <code>!</code>, or <code>?</code>, append the stripped sentence and reset.",
+        starterCode: 'def split_sentences(paragraph):\n    """Split paragraph into sentences keeping . ! ? punctuation."""\n    pass\n',
+        examples: [{ input: "'Hello world! How are you? Fine.'", output: "['Hello world!', 'How are you?', 'Fine.']" }],
+        tests: [
+          { args: ["Hello world! How are you? Fine."], expected: ["Hello world!", "How are you?", "Fine."], sample: true },
+          { args: ["One. Two!"], expected: ["One.", "Two!"], sample: true }
+        ]
+      },
+
+      // ===================== CATEGORY 8: HIGHER LEVEL PROBLEMS (91-100) =====================
+      {
+        id: 91, title: "Arithmetic Expression Evaluator (No eval)", difficulty: "Hard", category: "Higher Level Programming Problems", mode: "return", fn: "evaluate_expression",
+        constraint: "no_eval",
+        constraintText: "Constraint: Do NOT use <code>eval()</code> or <code>exec()</code>.",
+        statement: "Given an arithmetic expression string <code>expr</code> supporting <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, parentheses <code>()</code>, and spaces, solve and return the numerical result without using <code>eval()</code>.",
+        hint: "Use two stacks (values and operators) with operator precedence (Shunting-yard) or a recursive descent parser.",
+        starterCode: 'def evaluate_expression(expr):\n    """Evaluate arithmetic expression without eval()."""\n    pass\n',
+        examples: [{ input: "expr = '3 + 4 * (2 - 1)'", output: "7" }, { input: "expr = '(10 + 2) / 4'", output: "3.0" }],
+        tests: [
+          { args: ["3 + 4 * (2 - 1)"], expected: 7, sample: true },
+          { args: ["(10 + 2) / 4"], expected: 3.0, sample: true },
+          { args: ["2 * (3 + 4 * 2) - 5"], expected: 17, sample: false }
+        ]
+      },
+      {
+        id: 92, title: "Tic-Tac-Toe Engine", difficulty: "Medium", category: "Higher Level Programming Problems", mode: "return", fn: "play_tictactoe",
+        statement: "Implement <code>play_tictactoe(moves)</code> that takes a list of <code>(row, col)</code> moves alternating <code>'X'</code> and <code>'O'</code> on a 3x3 board, prints the board after each move, and returns the game result: <code>'X'</code>, <code>'O'</code>, <code>'Draw'</code>, or <code>'In Progress'</code>. (You can also test interactively in the Playground tab!)",
+        hint: "Track a 3x3 grid, place X on even moves and O on odd moves, check rows/cols/diagonals after each move.",
+        starterCode: 'def play_tictactoe(moves):\n    """Play Tic-Tac-Toe moves and return X, O, Draw, or In Progress."""\n    pass\n',
+        examples: [{ input: "moves = [(0,0),(1,0),(0,1),(1,1),(0,2)]", output: "'X'" }],
+        tests: [
+          { args: [[[0,0],[1,0],[0,1],[1,1],[0,2]]], expected: "X", sample: true },
+          { args: [[[0,0],[1,1],[0,1],[0,2],[2,0],[1,0],[1,2],[2,1],[2,2]]], expected: "Draw", sample: true },
+          { args: [[[0,0],[1,1]]], expected: "In Progress", sample: false }
+        ]
+      },
+      {
+        id: 93, title: "Particle Motion in Arbitrary Polygon", difficulty: "Hard", category: "Higher Level Programming Problems", mode: "return", fn: "simulate_particle",
+        statement: "Simulate a particle moving in straight lines inside an arbitrary polygon with inelastic collisions. Given <code>polygon</code> (list of <code>(x, y)</code> vertices in order), starting <code>pos = (x0, y0)</code>, velocity <code>vel = (vx, vy)</code>, number of collisions <code>steps</code>, and <code>restitution</code> (<= 1.0), return the final <code>(x, y)</code> position after <code>steps</code> collisions.",
+        hint: "For each step, intersect ray <code>P + t*V (t > 1e-9)</code> with every polygon edge segment to find the smallest positive <code>t</code>. Reflect velocity across the edge normal <code>n</code>: <code>v' = v - (1 + restitution) * dot(v, n) * n</code>.",
+        starterCode: 'def simulate_particle(polygon, pos, vel, steps, restitution=1.0):\n    """Return final (x, y) after `steps` collisions inside polygon."""\n    pass\n',
+        examples: [{ input: "square [(0,0),(10,0),(10,10),(0,10)], pos=(5,5), vel=(1,0), steps=2", output: "(0.0, 5.0)" }],
+        tests: [
+          { args: [[[0,0],[10,0],[10,10],[0,10]], [5,5], [1,0], 1, 1.0], expected: [10.0, 5.0], sample: true },
+          { args: [[[0,0],[10,0],[10,10],[0,10]], [5,5], [1,0], 2, 0.5], expected: [0.0, 5.0], sample: true }
+        ]
+      },
+      {
+        id: 94, title: "Binary Search", difficulty: "Easy", category: "Higher Level Programming Problems", mode: "return", fn: "binary_search",
+        statement: "Given a sorted list of integers <code>nums</code> and a <code>target</code> integer, return the index of <code>target</code> using the binary search algorithm, or <code>-1</code> if not found.",
+        hint: "Maintain <code>left = 0, right = len(nums) - 1</code> and compare <code>nums[mid]</code> with <code>target</code>.",
+        starterCode: 'def binary_search(nums, target):\n    """Return index of target in sorted nums, or -1."""\n    pass\n',
+        examples: [{ input: "nums = [1, 3, 5, 7, 9], target = 7", output: "3" }],
+        tests: [
+          { args: [[1, 3, 5, 7, 9], 7], expected: 3, sample: true },
+          { args: [[1, 3, 5, 7, 9], 4], expected: -1, sample: true },
+          { args: [[5], 5], expected: 0, sample: false }
+        ]
+      },
+      {
+        id: 95, title: "Strings Same With Max One Mismatch", difficulty: "Easy", category: "Higher Level Programming Problems", mode: "return", fn: "almost_same",
+        statement: "Given two strings <code>s1</code> and <code>s2</code>, return <code>True</code> if they have the same length and differ in at most 1 position, else return <code>False</code>.",
+        hint: "If lengths differ return <code>False</code>; otherwise count positions where <code>s1[i] != s2[i]</code>.",
+        starterCode: 'def almost_same(s1, s2):\n    """Return True if s1 and s2 differ in at most 1 position."""\n    pass\n',
+        examples: [{ input: "s1 = 'cat', s2 = 'cut'", output: "True" }, { input: "s1 = 'cat', s2 = 'dog'", output: "False" }],
+        tests: [
+          { args: ["cat", "cut"], expected: true, sample: true },
+          { args: ["cat", "dog"], expected: false, sample: true },
+          { args: ["abc", "abc"], expected: true, sample: false },
+          { args: ["ab", "abc"], expected: false, sample: false }
+        ]
+      },
+      {
+        id: 96, title: "Inverse of 3x3 Matrix", difficulty: "Hard", category: "Higher Level Programming Problems", mode: "return", fn: "invert_3x3",
+        statement: "Given a 3x3 matrix, return its inverse as a 3x3 list of floats, or return <code>None</code> if the matrix is singular (determinant is 0).",
+        hint: "Compute the determinant; if <code>abs(det) < 1e-12</code> return <code>None</code>. Otherwise compute the adjugate (transposed cofactor matrix) divided by <code>det</code>.",
+        starterCode: 'def invert_3x3(matrix):\n    """Return inverse of 3x3 matrix, or None if singular."""\n    pass\n',
+        examples: [{ input: "[[1,0,0],[0,2,0],[0,0,4]]", output: "[[1.0,0.0,0.0],[0.0,0.5,0.0],[0.0,0.0,0.25]]" }],
+        tests: [
+          { args: [[[1,0,0],[0,2,0],[0,0,4]]], expected: [[1.0,0.0,0.0],[0.0,0.5,0.0],[0.0,0.0,0.25]], sample: true },
+          { args: [[[1,2,3],[4,5,6],[7,8,9]]], expected: null, sample: true }
+        ]
+      },
+      {
+        id: 97, title: "Valid 9x9 Sudoku Solution", difficulty: "Medium", category: "Higher Level Programming Problems", mode: "return", fn: "is_valid_sudoku",
+        statement: "Given a 9x9 2D list representing a Sudoku board, return <code>True</code> if it is a valid solution (each row, column, and 3x3 sub-grid contains all numbers 1–9 with no repetitions), else return <code>False</code>.",
+        hint: "Check that every row, every column, and every 3x3 box equals <code>{1, 2, 3, 4, 5, 6, 7, 8, 9}</code>.",
+        starterCode: 'def is_valid_sudoku(board):\n    """Return True if 9x9 board is a valid Sudoku solution."""\n    pass\n',
+        examples: [{ input: "Valid 9x9 board", output: "True" }],
+        tests: [
+          { args: [VALID_SUDOKU_1], expected: true, sample: true },
+          { args: [INVALID_SUDOKU_1], expected: false, sample: true }
+        ]
+      },
+      {
+        id: 98, title: "Text Justification", difficulty: "Hard", category: "Higher Level Programming Problems", mode: "return", fn: "full_justify",
+        statement: "Given a list of <code>words</code> and a maximum line width <code>maxWidth</code>, return a list of fully justified lines. Each line must have exactly <code>maxWidth</code> characters, with extra spaces distributed as evenly as possible (left slots get more spaces). The last line and single-word lines are left-justified.",
+        hint: "Greedily pack words into each line; distribute <code>spaces // gaps</code> and give 1 extra space to the first <code>spaces % gaps</code> gaps.",
+        starterCode: 'def full_justify(words, maxWidth):\n    """Return list of justified lines of exact length maxWidth."""\n    pass\n',
+        examples: [{ input: "words = ['This', 'is', 'an', 'example'], maxWidth = 10", output: "['This is an', 'example   ']" }],
+        tests: [
+          { args: [["This", "is", "an", "example"], 10], expected: ["This is an", "example   "], sample: true },
+          { args: [["What","must","be","acknowledgment","shall","be"], 16], expected: ["What   must   be", "acknowledgment  ", "shall be        "], sample: true }
+        ]
+      },
+      {
+        id: 99, title: "Longest Palindromic Substring", difficulty: "Medium", category: "Higher Level Programming Problems", mode: "return", fn: "longest_palindrome",
+        statement: "Given a string <code>s</code>, find and return the longest palindromic substring in <code>s</code>.",
+        hint: "Expand around each character (odd length) and between adjacent characters (even length).",
+        starterCode: 'def longest_palindrome(s):\n    """Return the longest palindromic substring in s."""\n    pass\n',
+        examples: [{ input: "s = 'babad'", output: "'bab' (or 'aba')" }, { input: "s = 'cbbd'", output: "'bb'" }],
+        tests: [
+          { args: ["cbbd"], expected: "bb", sample: true },
+          { args: ["racecar"], expected: "racecar", sample: true },
+          { args: ["a"], expected: "a", sample: false }
+        ]
+      },
+      {
+        id: 100, title: "Coin Change (Minimum Coins)", difficulty: "Medium", category: "Higher Level Programming Problems", mode: "return", fn: "coin_change",
+        statement: "Given a list of coin denominations <code>coins</code> and an integer <code>amount</code>, return the minimum number of coins required to make up that amount, or <code>-1</code> if impossible.",
+        hint: "Use dynamic programming: <code>dp[a] = min(dp[a], 1 + dp[a - c])</code> for each coin <code>c <= a</code>.",
+        starterCode: 'def coin_change(coins, amount):\n    """Return minimum coins needed for amount, or -1."""\n    pass\n',
+        examples: [{ input: "coins = [1, 2, 5], amount = 11", output: "3 (5+5+1)" }],
+        tests: [
+          { args: [[1, 2, 5], 11], expected: 3, sample: true },
+          { args: [[2], 3], expected: -1, sample: true },
+          { args: [[1], 0], expected: 0, sample: false }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE & STORAGE
+    // =========================================================================
+    const STORE = {
+      SOLVED: 'kt_solved_v2',
+      CODE: 'kt_code_v2_',
+      SUBS: 'kt_subs_v2_',
+      CUR: 'kt_cur_v2',
+      FONT: 'kt_font_v2'
+    };
+
+    let pyodide = null;
+    let monacoEditor = null;
+    let useFallback = false;
+    let isRunning = false;
+    let currentId = Number(localStorage.getItem(STORE.CUR)) || 1;
+    let solvedSet = new Set(JSON.parse(localStorage.getItem(STORE.SOLVED) || '[]'));
+    let fontSize = Number(localStorage.getItem(STORE.FONT)) || 14;
+    let activeCategory = 'All';
+    let activeStatus = 'All';
+    let lastResults = null;
+    let activeResIdx = 0;
+
+    const el = {
+      sidebar: document.getElementById('sidebar'),
+      sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+      toggleSidebarBtn: document.getElementById('toggleSidebarBtn'),
+      closeSidebarMobileBtn: document.getElementById('closeSidebarMobileBtn'),
+      searchInput: document.getElementById('searchInput'),
+      categorySelect: document.getElementById('categorySelect'),
+      problemListContainer: document.getElementById('problemListContainer'),
+      prevBtn: document.getElementById('prevBtn'),
+      nextBtn: document.getElementById('nextBtn'),
+      pyodideStatus: document.getElementById('pyodideStatus'),
+      solvedCountText: document.getElementById('solvedCountText'),
+      easyCountText: document.getElementById('easyCountText'),
+      medCountText: document.getElementById('medCountText'),
+      hardCountText: document.getElementById('hardCountText'),
+      tabDescBtn: document.getElementById('tabDescBtn'),
+      tabSubBtn: document.getElementById('tabSubBtn'),
+      descPanel: document.getElementById('descPanel'),
+      subPanel: document.getElementById('subPanel'),
+      problemSolvedBadge: document.getElementById('problemSolvedBadge'),
+      probTitle: document.getElementById('probTitle'),
+      probDiff: document.getElementById('probDiff'),
+      probCat: document.getElementById('probCat'),
+      probMode: document.getElementById('probMode'),
+      probConstraintBox: document.getElementById('probConstraintBox'),
+      probConstraintText: document.getElementById('probConstraintText'),
+      probStatement: document.getElementById('probStatement'),
+      probExamples: document.getElementById('probExamples'),
+      hintWrapper: document.getElementById('hintWrapper'),
+      hintToggleBtn: document.getElementById('hintToggleBtn'),
+      hintChevron: document.getElementById('hintChevron'),
+      hintContent: document.getElementById('hintContent'),
+      fontDecBtn: document.getElementById('fontDecBtn'),
+      fontIncBtn: document.getElementById('fontIncBtn'),
+      fontSizeLabel: document.getElementById('fontSizeLabel'),
+      resetCodeBtn: document.getElementById('resetCodeBtn'),
+      runBtn: document.getElementById('runBtn'),
+      submitBtn: document.getElementById('submitBtn'),
+      monacoContainer: document.getElementById('monacoContainer'),
+      fallbackEditor: document.getElementById('fallbackEditor'),
+      tabResultBtn: document.getElementById('tabResultBtn'),
+      tabPlaygroundBtn: document.getElementById('tabPlaygroundBtn'),
+      resultPanel: document.getElementById('resultPanel'),
+      playgroundPanel: document.getElementById('playgroundPanel'),
+      customCodeInput: document.getElementById('customCodeInput'),
+      runCustomBtn: document.getElementById('runCustomBtn'),
+      customOutput: document.getElementById('customOutput'),
+      consoleMeta: document.getElementById('consoleMeta'),
+      toast: document.getElementById('toast')
+    };
+
+    function getProblem(id) { return PROBLEMS.find(p => p.id === id) || PROBLEMS[0]; }
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function diffCls(d) {
+      if (d === 'Easy') return 'bg-kt-green/15 text-kt-green';
+      if (d === 'Medium') return 'bg-kt-yellow/15 text-kt-yellow';
+      return 'bg-kt-red/15 text-kt-red';
+    }
+    function showToast(msg, isErr = false) {
+      el.toast.textContent = msg;
+      el.toast.className = `fixed bottom-10 right-4 z-50 px-4 py-2 rounded-lg border shadow-xl text-xs font-medium ${
+        isErr ? 'bg-kt-red/20 border-kt-red/40 text-red-200' : 'bg-kt-elevated border-kt-border text-white'
+      }`;
+      el.toast.classList.remove('hidden');
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => el.toast.classList.add('hidden'), 2600);
+    }
+
+    function getEditorCode() {
+      return monacoEditor ? monacoEditor.getValue() : el.fallbackEditor.value;
+    }
+    function setEditorCode(code) {
+      if (monacoEditor) monacoEditor.setValue(code);
+      else el.fallbackEditor.value = code;
+    }
+
+    // =========================================================================
+    // 3. MONACO EDITOR (VS CODE EXPERIENCE) + FALLBACK
+    // =========================================================================
+    function initMonaco() {
+      const loaderScript = document.createElement('script');
+      loaderScript.src = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js';
+      loaderScript.onload = () => {
+        try {
+          require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' } });
+          require(['vs/editor/editor.main'], () => {
+            // Register rich Python autocomplete & snippets
+            monaco.languages.registerCompletionItemProvider('python', {
+              provideCompletionItems: (model, position) => {
+                const word = model.getWordUntilPosition(position);
+                const range = {
+                  startLineNumber: position.lineNumber,
+                  endLineNumber: position.lineNumber,
+                  startColumn: word.startColumn,
+                  endColumn: word.endColumn
+                };
+                const keywords = ['def','return','if','elif','else','for','while','in','not','and','or','True','False','None','break','continue','pass','import','from','try','except','class','lambda'];
+                const builtins = ['print','range','len','sum','min','max','abs','int','float','str','list','dict','set','tuple','enumerate','zip','sorted','reversed','round','isinstance','all','any'];
+                const methods = ['append','extend','pop','insert','remove','split','join','strip','lower','upper','replace','keys','values','items','get'];
+                const suggestions = [
+                  ...keywords.map(k => ({ label: k, kind: monaco.languages.CompletionItemKind.Keyword, insertText: k, range })),
+                  ...builtins.map(b => ({ label: b, kind: monaco.languages.CompletionItemKind.Function, insertText: b + '($1)', insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet, range })),
+                  ...methods.map(m => ({ label: m, kind: monaco.languages.CompletionItemKind.Method, insertText: m + '($1)', insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet, range })),
+                  { label: 'for i in range', kind: monaco.languages.CompletionItemKind.Snippet, insertText: 'for ${1:i} in range(${2:n}):\n    $0', insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet, documentation: 'For loop with range', range },
+                  { label: 'def func', kind: monaco.languages.CompletionItemKind.Snippet, insertText: 'def ${1:func}(${2:args}):\n    $0', insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet, documentation: 'Function definition', range },
+                  { label: 'if statement', kind: monaco.languages.CompletionItemKind.Snippet, insertText: 'if ${1:condition}:\n    $0', insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet, documentation: 'If block', range }
+                ];
+                return { suggestions };
+              }
+            });
+
+            monacoEditor = monaco.editor.create(el.monacoContainer, {
+              value: getSavedOrStarter(currentId),
+              language: 'python',
+              theme: 'vs-dark',
+              fontSize: fontSize,
+              fontFamily: "'JetBrains Mono', monospace",
+              insertSpaces: true,
+              tabSize: 4,
+              detectIndentation: false,
+              autoIndent: 'full',
+              autoClosingBrackets: 'always',
+              autoClosingQuotes: 'always',
+              bracketPairColorization: { enabled: true },
+              suggestOnTriggerCharacters: true,
+              quickSuggestions: true,
+              minimap: { enabled: false },
+              automaticLayout: true,
+              scrollBeyondLastLine: false,
+              padding: { top: 10, bottom: 10 }
+            });
+
+            monacoEditor.onDidChangeModelContent(() => {
+              localStorage.setItem(STORE.CODE + currentId, monacoEditor.getValue());
+            });
+
+            // Keyboard shortcuts: Ctrl+Enter (Run), Ctrl+Shift+Enter (Submit)
+            monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => executeCode(false));
+            monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => executeCode(true));
+          });
+        } catch (e) {
+          enableFallbackEditor();
+        }
+      };
+      loaderScript.onerror = enableFallbackEditor;
+      document.head.appendChild(loaderScript);
+    }
+
+    function enableFallbackEditor() {
+      useFallback = true;
+      el.monacoContainer.classList.add('hidden');
+      el.fallbackEditor.classList.remove('hidden');
+      el.fallbackEditor.style.fontSize = fontSize + 'px';
+      el.fallbackEditor.value = getSavedOrStarter(currentId);
+    }
+
+    // Fallback editor smart Tab, Enter auto-indent after ':', and shortcuts
+    el.fallbackEditor.addEventListener('input', () => {
+      localStorage.setItem(STORE.CODE + currentId, el.fallbackEditor.value);
+    });
+    el.fallbackEditor.addEventListener('keydown', (e) => {
+      const ta = el.fallbackEditor;
+      const start = ta.selectionStart, end = ta.selectionEnd, val = ta.value;
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        ta.value = val.slice(0, start) + '    ' + val.slice(end);
+        ta.selectionStart = ta.selectionEnd = start + 4;
+      } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        const currentLine = val.slice(lineStart, start);
+        const indentMatch = currentLine.match(/^\s*/);
+        let indent = indentMatch ? indentMatch[0] : '';
+        if (currentLine.trimEnd().endsWith(':')) indent += '    ';
+        ta.value = val.slice(0, start) + '\n' + indent + val.slice(end);
+        ta.selectionStart = ta.selectionEnd = start + 1 + indent.length;
+      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') {
+        e.preventDefault();
+        executeCode(true);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        executeCode(false);
+      }
+      localStorage.setItem(STORE.CODE + currentId, ta.value);
+    });
+
+    function getSavedOrStarter(id) {
+      const saved = localStorage.getItem(STORE.CODE + id);
+      return saved !== null ? saved : getProblem(id).starterCode;
+    }
+
+    // =========================================================================
+    // 4. UI RENDERING
+    // =========================================================================
+    function updateProgressUI() {
+      let e = 0, m = 0, h = 0;
+      PROBLEMS.forEach(p => {
+        if (solvedSet.has(p.id)) {
+          if (p.difficulty === 'Easy') e++;
+          else if (p.difficulty === 'Medium') m++;
+          else h++;
+        }
+      });
+      el.solvedCountText.textContent = `${solvedSet.size} / ${PROBLEMS.length} Solved`;
+      el.easyCountText.textContent = `E:${e}`;
+      el.medCountText.textContent = `M:${m}`;
+      el.hardCountText.textContent = `H:${h}`;
+    }
+
+    function populateCategories() {
+      const cats = [...new Set(PROBLEMS.map(p => p.category))];
+      el.categorySelect.innerHTML = `<option value="All">All Categories (${PROBLEMS.length})</option>` +
+        cats.map(c => {
+          const cnt = PROBLEMS.filter(p => p.category === c).length;
+          return `<option value="${esc(c)}">${esc(c)} (${cnt})</option>`;
+        }).join('');
+    }
+
+    function renderProblemList() {
+      const q = el.searchInput.value.trim().toLowerCase();
+      const list = PROBLEMS.filter(p => {
+        if (activeCategory !== 'All' && p.category !== activeCategory) return false;
+        if (activeStatus === 'Solved' && !solvedSet.has(p.id)) return false;
+        if (activeStatus === 'Unsolved' && solvedSet.has(p.id)) return false;
+        if (q && !`${p.id}. ${p.title}`.toLowerCase().includes(q) && !p.category.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (!list.length) {
+        el.problemListContainer.innerHTML = `<div class="p-6 text-center text-xs text-kt-muted">No problems match your filter.</div>`;
+        return;
+      }
+
+      el.problemListContainer.innerHTML = list.map(p => {
+        const solved = solvedSet.has(p.id);
+        const cur = p.id === currentId;
+        return `
+          <button data-pid="${p.id}" class="prob-item w-full text-left px-3 py-2 flex items-center justify-between gap-2 hover:bg-kt-hover transition-colors ${cur ? 'bg-kt-elevated border-l-2 border-kt-accent' : ''}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-4 h-4 shrink-0 flex items-center justify-center">
+                ${solved
+                  ? `<svg class="w-3.5 h-3.5 text-kt-green" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>`
+                  : `<span class="w-1.5 h-1.5 rounded-full bg-kt-border"></span>`
+                }
+              </span>
+              <span class="text-xs truncate ${cur ? 'text-white font-semibold' : 'text-gray-300'}">${p.id}. ${esc(p.title)}</span>
+            </div>
+            <span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold ${diffCls(p.difficulty)}">${p.difficulty[0]}</span>
+          </button>
+        `;
+      }).join('');
+
+      el.problemListContainer.querySelectorAll('.prob-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          loadProblem(Number(btn.dataset.pid));
+          if (window.innerWidth < 1024) closeMobileSidebar();
+        });
+      });
+    }
+
+    function loadProblem(id) {
+      const p = getProblem(id);
+      currentId = p.id;
+      localStorage.setItem(STORE.CUR, String(p.id));
+
+      el.prevBtn.disabled = p.id === 1;
+      el.nextBtn.disabled = p.id === PROBLEMS.length;
+
+      el.probTitle.textContent = `${p.id}. ${p.title}`;
+      el.probDiff.textContent = p.difficulty;
+      el.probDiff.className = `px-2.5 py-0.5 rounded-full text-xs font-semibold ${diffCls(p.difficulty)}`;
+      el.probCat.textContent = p.category;
+      el.probMode.textContent = p.mode === 'stdout' ? 'Print Output (stdout)' : 'Return Value';
+
+      if (solvedSet.has(p.id)) {
+        el.problemSolvedBadge.classList.remove('hidden');
+        el.problemSolvedBadge.classList.add('flex');
+      } else {
+        el.problemSolvedBadge.classList.add('hidden');
+        el.problemSolvedBadge.classList.remove('flex');
+      }
+
+      if (p.constraintText) {
+        el.probConstraintText.innerHTML = p.constraintText;
+        el.probConstraintBox.classList.remove('hidden');
+      } else {
+        el.probConstraintBox.classList.add('hidden');
+      }
+
+      el.probStatement.innerHTML = `<p>${p.statement}</p>`;
+      el.probExamples.innerHTML = p.examples.map((ex, idx) => `
+        <div class="rounded-lg bg-kt-bg border border-kt-border p-3 space-y-1">
+          <div class="text-xs font-semibold text-white">Example ${idx + 1}:</div>
+          <div class="text-xs font-mono text-gray-300"><span class="text-kt-muted">Input:</span> ${esc(ex.input)}</div>
+          <div class="text-xs font-mono text-gray-200">
+            <span class="text-kt-muted block mb-1">Output:</span>
+            <pre class="bg-kt-panel p-2 rounded border border-kt-border/60 overflow-x-auto text-gray-100">${esc(ex.output)}</pre>
+          </div>
+        </div>
+      `).join('');
+
+      if (p.hint) {
+        el.hintWrapper.classList.remove('hidden');
+        el.hintContent.innerHTML = p.hint;
+        el.hintContent.classList.add('hidden');
+        el.hintChevron.classList.remove('rotate-180');
+      } else {
+        el.hintWrapper.classList.add('hidden');
+      }
+
+      setEditorCode(getSavedOrStarter(p.id));
+      el.consoleMeta.textContent = '';
+      lastResults = null;
+      el.resultPanel.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center text-kt-muted text-xs py-4"><p>Press <strong class="text-white">Run</strong> to test sample cases, or <strong class="text-kt-green">Submit</strong> to grade all test cases.</p></div>`;
+      renderSubmissions(p.id);
+      renderProblemList();
+    }
+
+    function renderSubmissions(pid) {
+      const subs = JSON.parse(localStorage.getItem(STORE.SUBS + pid) || '[]');
+      if (!subs.length) {
+        el.subPanel.innerHTML = `<div class="text-center text-xs text-kt-muted py-12">No submissions yet for this problem.</div>`;
+        return;
+      }
+      el.subPanel.innerHTML = subs.map((s, idx) => `
+        <div class="rounded-lg bg-kt-bg border border-kt-border p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold ${s.status === 'Accepted' ? 'text-kt-green' : 'text-kt-red'}">${esc(s.status)}</div>
+            <div class="text-[11px] text-kt-muted">${s.passed}/${s.total} passed · ${s.runtime} ms · ${esc(s.time)}</div>
+          </div>
+          <button data-sidx="${idx}" class="load-sub px-2.5 py-1 rounded bg-kt-elevated hover:bg-kt-hover border border-kt-border text-[11px] text-gray-200">Load</button>
+        </div>
+      `).join('');
+      el.subPanel.querySelectorAll('.load-sub').forEach(b => {
+        b.addEventListener('click', () => {
+          const s = subs[Number(b.dataset.sidx)];
+          if (s && s.code) {
+            setEditorCode(s.code);
+            localStorage.setItem(STORE.CODE + pid, s.code);
+            showToast('Loaded submission code');
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 5. PYODIDE EXECUTION ENGINE + AST CONSTRAINT CHECKER
+    // =========================================================================
+    const PY_HARNESS = `
+import sys, io, ast, json, copy, time, math, traceback
+
+def _norm_stdout(s):
+    lines = [ln.rstrip() for ln in s.replace("\\r\\n", "\\n").split("\\n")]
+    while lines and lines[0] == "": lines.pop(0)
+    while lines and lines[-1] == "": lines.pop()
+    return "\\n".join(lines)
+
+def _deep_eq(a, b, unordered=False):
+    if isinstance(a, bool) or isinstance(b, bool):
+        return isinstance(a, bool) and isinstance(b, bool) and a == b
+    if a is None or b is None:
+        return a is None and b is None
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) <= 1e-3
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        if len(a) != len(b): return False
+        if unordered:
+            used = [False] * len(b)
+            for x in a:
+                found = False
+                for j, y in enumerate(b):
+                    if not used[j] and _deep_eq(x, y, False):
+                        used[j] = True
+                        found = True
+                        break
+                if not found: return False
+            return True
+        return all(_deep_eq(x, y, False) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        if len(a) != len(b): return False
+        for k, v in a.items():
+            if k not in b or not _deep_eq(v, b[k], False):
+                return False
+        return True
+    return a == b
+
+def _check_constraint(code, constraint):
+    if not constraint: return None
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as e:
+        return f"SyntaxError: {e}"
+
+    if constraint == "no_helper_func":
+        funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        if len(funcs) > 1:
+            return "Constraint Violation: Do not define any separate helper function."
+    elif constraint == "no_dict":
+        for n in ast.walk(tree):
+            if isinstance(n, (ast.Dict, ast.DictComp)):
+                return "Constraint Violation: Dictionaries ({...}) are not allowed."
+            if isinstance(n, ast.Call):
+                if isinstance(n.func, ast.Name) and n.func.id in ("dict", "Counter", "defaultdict"):
+                    return f"Constraint Violation: '{n.func.id}' is not allowed."
+    elif constraint == "require_dict":
+        has_d = False
+        for n in ast.walk(tree):
+            if isinstance(n, (ast.Dict, ast.DictComp)): has_d = True
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ("dict", "Counter", "defaultdict"):
+                has_d = True
+        if not has_d:
+            return "Constraint Violation: You must use a dictionary in your solution."
+    elif constraint == "no_builtin_sort":
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call):
+                if isinstance(n.func, ast.Name) and n.func.id == "sorted":
+                    return "Constraint Violation: Inbuilt 'sorted()' is not allowed."
+                if isinstance(n.func, ast.Attribute) and n.func.attr == "sort":
+                    return "Constraint Violation: Inbuilt '.sort()' is not allowed."
+    elif constraint == "no_slicing":
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Slice):
+                return "Constraint Violation: Slicing ([:]) is not allowed."
+    elif constraint == "no_len":
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "len":
+                return "Constraint Violation: Inbuilt 'len()' is not allowed."
+    elif constraint == "no_eval":
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ("eval", "exec"):
+                return f"Constraint Violation: '{n.func.id}()' is not allowed."
+    return None
+
+def _evaluate(code, fn_name, tests_json, mode, constraint, unordered, is_submit):
+    tests = json.loads(tests_json)
+    c_warn = _check_constraint(code, constraint)
+    if is_submit and c_warn:
+        return json.dumps({"status": "Constraint Violation", "error": c_warn, "warning": None, "runtime": 0, "passed": 0, "total": len(tests), "cases": []})
+
+    ns = {}
+    try:
+        exec(compile(code, "<solution>", "exec"), ns)
+    except Exception:
+        return json.dumps({"status": "Runtime Error", "error": traceback.format_exc(), "warning": c_warn, "runtime": 0, "passed": 0, "total": len(tests), "cases": []})
+
+    if fn_name not in ns or not callable(ns[fn_name]):
+        return json.dumps({"status": "Runtime Error", "error": f"Function '{fn_name}' not found. Keep the starter function name.", "warning": c_warn, "runtime": 0, "passed": 0, "total": len(tests), "cases": []})
+
+    fn = ns[fn_name]
+    cases = []
+    passed = 0
+    total_ms = 0.0
+    status = "Accepted"
+
+    for tc in tests:
+        args = copy.deepcopy(tc["args"])
+        exp = tc["expected"]
+        buf = io.StringIO()
+        old = sys.stdout
+        sys.stdout = buf
+        t0 = time.perf_counter()
+        err = None
+        ret = None
+        try:
+            ret = fn(*args)
+            if constraint == "no_neg_sqrt" and isinstance(ret, list):
+                for item in ret:
+                    if isinstance(item, (list, tuple)) and any(isinstance(v, complex) for v in item):
+                        raise ValueError("Constraint Violation: Do not take square root of a negative number (complex numbers detected).")
+        except Exception:
+            err = traceback.format_exc()
+        finally:
+            dt = (time.perf_counter() - t0) * 1000.0
+            sys.stdout = old
+
+        total_ms += dt
+        out = buf.getvalue()
+
+        if err:
+            status = "Runtime Error"
+            cases.append({"passed": False, "args": tc["args"], "expected": exp, "actual": None, "stdout": out, "error": err, "runtime": round(dt, 2)})
+            continue
+
+        if mode == "stdout":
+            na, ne = _norm_stdout(out), _norm_stdout(exp)
+            ok = (na == ne)
+            act_d, exp_d = na, ne
+        else:
+            ok = _deep_eq(ret, exp, unordered)
+            act_d, exp_d = repr(ret), repr(exp)
+
+        if ok: passed += 1
+        elif status == "Accepted": status = "Wrong Answer"
+
+        cases.append({"passed": ok, "args": tc["args"], "expected": exp_d, "actual": act_d, "stdout": out, "error": None, "runtime": round(dt, 2)})
+
+    return json.dumps({"status": status, "error": None, "warning": c_warn, "runtime": round(total_ms, 2), "passed": passed, "total": len(tests), "cases": cases})
+
+def _run_custom(editor_code, custom_code):
+    ns = {}
+    buf = io.StringIO()
+    old = sys.stdout
+    sys.stdout = buf
+    err = None
+    try:
+        exec(compile(editor_code, "<editor>", "exec"), ns)
+        exec(compile(custom_code, "<playground>", "exec"), ns)
+    except Exception:
+        err = traceback.format_exc()
+    finally:
+        sys.stdout = old
+    return json.dumps({"stdout": buf.getvalue(), "error": err})
+`;
+
+    async function initPyodideEngine() {
+      try {
+        pyodide = await loadPyodide();
+        await pyodide.runPythonAsync(PY_HARNESS);
+        el.pyodideStatus.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-kt-green/15 border border-kt-green/30 text-xs font-medium text-kt-green';
+        el.pyodideStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-kt-green"></span><span>Python 3 Ready</span>`;
+        el.runBtn.disabled = false;
+        el.submitBtn.disabled = false;
+        el.runCustomBtn.disabled = false;
+      } catch (err) {
+        el.pyodideStatus.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-kt-red/15 border border-kt-red/30 text-xs font-medium text-kt-red';
+        el.pyodideStatus.innerHTML = `<span>Python Load Failed</span>`;
+      }
+    }
+
+    async function executeCode(isSubmit) {
+      if (!pyodide || isRunning) return;
+      isRunning = true;
+      el.runBtn.disabled = true;
+      el.submitBtn.disabled = true;
+      switchConsoleTab('result');
+      el.resultPanel.innerHTML = `<div class="h-full flex items-center justify-center gap-2 text-xs text-kt-muted py-6"><svg class="w-4 h-4 spinner text-kt-accent" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg><span>${isSubmit ? 'Submitting all test cases...' : 'Running sample tests...'}</span></div>`;
+
+      const p = getProblem(currentId);
+      const code = getEditorCode();
+      const tests = isSubmit ? p.tests : p.tests.filter(t => t.sample);
+
+      try {
+        pyodide.globals.set('_u_code', code);
+        pyodide.globals.set('_u_fn', p.fn);
+        pyodide.globals.set('_u_tests', JSON.stringify(tests));
+        pyodide.globals.set('_u_mode', p.mode);
+        pyodide.globals.set('_u_con', p.constraint || '');
+        pyodide.globals.set('_u_unord', !!p.unordered);
+        pyodide.globals.set('_u_sub', isSubmit);
+
+        const raw = await pyodide.runPythonAsync(`_evaluate(_u_code, _u_fn, _u_tests, _u_mode, _u_con, _u_unord, _u_sub)`);
+        const res = JSON.parse(raw);
+        lastResults = { ...res, isSubmit, mode: p.mode };
+        activeResIdx = 0;
+
+        if (isSubmit) {
+          const subs = JSON.parse(localStorage.getItem(STORE.SUBS + p.id) || '[]');
+          subs.unshift({
+            status: res.status,
+            passed: res.passed,
+            total: res.total,
+            runtime: res.runtime,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            code
+          });
+          localStorage.setItem(STORE.SUBS + p.id, JSON.stringify(subs.slice(0, 20)));
+          renderSubmissions(p.id);
+
+          if (res.status === 'Accepted') {
+            solvedSet.add(p.id);
+            localStorage.setItem(STORE.SOLVED, JSON.stringify([...solvedSet]));
+            updateProgressUI();
+            el.problemSolvedBadge.classList.remove('hidden');
+            el.problemSolvedBadge.classList.add('flex');
+            renderProblemList();
+            showToast(`Accepted! Problem #${p.id} solved.`);
+          }
+        }
+        renderResults();
+      } catch (err) {
+        el.resultPanel.innerHTML = `<pre class="text-xs font-mono text-kt-red whitespace-pre-wrap">${esc(String(err))}</pre>`;
+      } finally {
+        isRunning = false;
+        el.runBtn.disabled = false;
+        el.submitBtn.disabled = false;
+      }
+    }
+
+    function renderResults() {
+      if (!lastResults) return;
+      const r = lastResults;
+      const ok = r.status === 'Accepted';
+      el.consoleMeta.textContent = `${r.passed}/${r.total} passed · ${r.runtime} ms`;
+
+      const warnHtml = r.warning ? `<div class="rounded-lg bg-kt-yellow/10 border border-kt-yellow/30 px-3 py-2 text-xs text-kt-yellow">${esc(r.warning)}</div>` : '';
+
+      if (r.error) {
+        el.resultPanel.innerHTML = `${warnHtml}<div class="text-sm font-bold text-kt-red mb-1">${esc(r.status)}</div><pre class="bg-kt-red/10 border border-kt-red/30 rounded-lg p-3 text-xs font-mono text-red-200 whitespace-pre-wrap overflow-x-auto">${esc(r.error)}</pre>`;
+        return;
+      }
+
+      const c = r.cases[activeResIdx] || r.cases[0];
+      const argsStr = c.args.length ? c.args.map(a => JSON.stringify(a)).join(', ') : '(no arguments)';
+      const actStr = c.error ? c.error : (c.actual === '' ? '(empty)' : String(c.actual));
+
+      el.resultPanel.innerHTML = `
+        ${warnHtml}
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold ${ok ? 'text-kt-green' : 'text-kt-red'}">${esc(r.status)}</span>
+            <span class="text-xs text-kt-muted">${r.runtime} ms</span>
+          </div>
+          <span class="text-[11px] text-kt-muted">${r.isSubmit ? 'All Tests' : 'Sample Tests'} (${r.passed}/${r.total})</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${r.cases.map((tc, i) => `
+            <button data-ridx="${i}" class="res-pill flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium ${i === activeResIdx ? 'bg-kt-elevated text-white border border-kt-border' : 'text-kt-muted hover:text-white'}">
+              <span class="w-1.5 h-1.5 rounded-full ${tc.passed ? 'bg-kt-green' : 'bg-kt-red'}"></span>
+              Case ${i + 1}
+            </button>
+          `).join('')}
+        </div>
+        <div class="space-y-2 text-xs font-mono">
+          <div><span class="text-kt-muted">Input:</span> <span class="text-gray-200">${esc(argsStr)}</span></div>
+          ${c.stdout && r.mode === 'return' ? `<div><div class="text-[11px] text-kt-muted mb-1">Stdout:</div><pre class="bg-kt-bg border border-kt-border rounded p-2 text-gray-300 whitespace-pre-wrap">${esc(c.stdout)}</pre></div>` : ''}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <div class="text-[11px] text-kt-muted mb-1">Your Output:</div>
+              <pre class="bg-kt-bg border ${c.passed ? 'border-kt-green/40 text-green-200' : 'border-kt-red/40 text-red-200'} rounded-lg p-2 whitespace-pre-wrap overflow-x-auto">${esc(actStr)}</pre>
+            </div>
+            <div>
+              <div class="text-[11px] text-kt-muted mb-1">Expected:</div>
+              <pre class="bg-kt-bg border border-kt-border rounded-lg p-2 text-gray-200 whitespace-pre-wrap overflow-x-auto">${esc(String(c.expected))}</pre>
+            </div>
+          </div>
+        </div>
+      `;
+
+      el.resultPanel.querySelectorAll('.res-pill').forEach(b => {
+        b.addEventListener('click', () => { activeResIdx = Number(b.dataset.ridx); renderResults(); });
+      });
+    }
+
+    async function runCustomPlayground() {
+      if (!pyodide || isRunning) return;
+      isRunning = true;
+      el.runCustomBtn.disabled = true;
+      el.customOutput.textContent = 'Running...';
+      try {
+        pyodide.globals.set('_ed_code', getEditorCode());
+        pyodide.globals.set('_cu_code', el.customCodeInput.value);
+        const raw = await pyodide.runPythonAsync(`_run_custom(_ed_code, _cu_code)`);
+        const res = JSON.parse(raw);
+        if (res.error) {
+          el.customOutput.className = 'bg-kt-red/10 border border-kt-red/30 rounded-lg p-2.5 text-xs font-mono text-red-200 min-h-[56px] whitespace-pre-wrap overflow-x-auto';
+          el.customOutput.textContent = (res.stdout ? res.stdout + '\n' : '') + res.error;
+        } else {
+          el.customOutput.className = 'bg-kt-bg border border-kt-border rounded-lg p-2.5 text-xs font-mono text-gray-200 min-h-[56px] whitespace-pre-wrap overflow-x-auto';
+          el.customOutput.textContent = res.stdout || '(no stdout produced)';
+        }
+      } catch (e) {
+        el.customOutput.textContent = String(e);
+      } finally {
+        isRunning = false;
+        el.runCustomBtn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // 6. TABS, SIDEBAR & CONTROLS
+    // =========================================================================
+    function switchLeftTab(t) {
+      const isD = t === 'desc';
+      el.descPanel.classList.toggle('hidden', !isD);
+      el.subPanel.classList.toggle('hidden', isD);
+      el.tabDescBtn.className = isD ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-kt-panel text-white border border-kt-border' : 'px-3 py-1 rounded-lg text-xs font-medium text-kt-muted hover:text-white';
+      el.tabSubBtn.className = !isD ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-kt-panel text-white border border-kt-border' : 'px-3 py-1 rounded-lg text-xs font-medium text-kt-muted hover:text-white';
+    }
+
+    function switchConsoleTab(t) {
+      const isR = t === 'result';
+      el.resultPanel.classList.toggle('hidden', !isR);
+      el.playgroundPanel.classList.toggle('hidden', isR);
+      el.tabResultBtn.className = isR ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-kt-panel text-white border border-kt-border' : 'px-3 py-1 rounded-lg text-xs font-medium text-kt-muted hover:text-white';
+      el.tabPlaygroundBtn.className = !isR ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-kt-panel text-white border border-kt-border' : 'px-3 py-1 rounded-lg text-xs font-medium text-kt-muted hover:text-white';
+    }
+
+    function closeMobileSidebar() {
+      el.sidebar.classList.add('-translate-x-full');
+      el.sidebarBackdrop.classList.add('hidden');
+    }
+
+    el.toggleSidebarBtn.addEventListener('click', () => {
+      if (window.innerWidth < 1024) {
+        const open = el.sidebar.classList.contains('-translate-x-full');
+        el.sidebar.classList.toggle('-translate-x-full', !open);
+        el.sidebarBackdrop.classList.toggle('hidden', !open);
+      } else {
+        el.sidebar.classList.toggle('lg:hidden');
+      }
+    });
+    el.closeSidebarMobileBtn.addEventListener('click', closeMobileSidebar);
+    el.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+    el.prevBtn.addEventListener('click', () => { if (currentId > 1) loadProblem(currentId - 1); });
+    el.nextBtn.addEventListener('click', () => { if (currentId < PROBLEMS.length) loadProblem(currentId + 1); });
+    el.tabDescBtn.addEventListener('click', () => switchLeftTab('desc'));
+    el.tabSubBtn.addEventListener('click', () => switchLeftTab('sub'));
+    el.tabResultBtn.addEventListener('click', () => switchConsoleTab('result'));
+    el.tabPlaygroundBtn.addEventListener('click', () => switchConsoleTab('playground'));
+
+    el.hintToggleBtn.addEventListener('click', () => {
+      el.hintContent.classList.toggle('hidden');
+      el.hintChevron.classList.toggle('rotate-180');
+    });
+
+    el.searchInput.addEventListener('input', renderProblemList);
+    el.categorySelect.addEventListener('change', () => { activeCategory = el.categorySelect.value; renderProblemList(); });
+    document.querySelectorAll('.status-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeStatus = btn.dataset.status;
+        document.querySelectorAll('.status-pill').forEach(b => {
+          b.className = b.dataset.status === activeStatus
+            ? 'status-pill flex-1 py-1 rounded-md text-[11px] font-semibold bg-kt-accent text-black'
+            : 'status-pill flex-1 py-1 rounded-md text-[11px] font-medium bg-kt-bg text-kt-muted hover:text-white border border-kt-border';
+        });
+        renderProblemList();
+      });
+    });
+
+    function updateFontSize(delta) {
+      fontSize = Math.max(11, Math.min(22, fontSize + delta));
+      localStorage.setItem(STORE.FONT, String(fontSize));
+      el.fontSizeLabel.textContent = fontSize;
+      if (monacoEditor) monacoEditor.updateOptions({ fontSize });
+      if (useFallback) el.fallbackEditor.style.fontSize = fontSize + 'px';
+    }
+    el.fontDecBtn.addEventListener('click', () => updateFontSize(-1));
+    el.fontIncBtn.addEventListener('click', () => updateFontSize(1));
+
+    el.resetCodeBtn.addEventListener('click', () => {
+      const p = getProblem(currentId);
+      setEditorCode(p.starterCode);
+      localStorage.setItem(STORE.CODE + p.id, p.starterCode);
+      showToast('Code reset to starter template');
+    });
+
+    el.runBtn.addEventListener('click', () => executeCode(false));
+    el.submitBtn.addEventListener('click', () => executeCode(true));
+    el.runCustomBtn.addEventListener('click', runCustomPlayground);
+
+    // =========================================================================
+    // 7. BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('load', () => {
+      el.fontSizeLabel.textContent = fontSize;
+      populateCategories();
+      updateProgressUI();
+      loadProblem(currentId);
+      initMonaco();
+      initPyodideEngine();
+    });
+  </script>
+</body>
+</html>
